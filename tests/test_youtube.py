@@ -216,7 +216,6 @@ async def test_cache_hit_skips_api_call(
                 "published_at": "2024-01-01T00:00:00Z",
             },
         ],
-        "instruction": tool.response_directive,
     }
 
     with (

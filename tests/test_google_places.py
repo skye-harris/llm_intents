@@ -366,7 +366,7 @@ async def test_cache_hit_skips_api(
 ) -> None:
     """A cached response avoids hitting the Places API."""
     session = AsyncMock()
-    cached = {"results": [{"name": "Cached"}], "instruction": tool.response_directive}
+    cached = {"results": [{"name": "Cached"}]}
 
     with (
         patch(

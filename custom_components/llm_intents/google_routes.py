@@ -99,30 +99,6 @@ class GetRouteTool(BaseTool):
             },
         )
 
-    @staticmethod
-    def response_directive(travel_mode: str) -> str:
-        """Return the response directive for a travel mode."""
-        response_directive = (
-            "Use the route information to answer the user's question directly. "
-            "Report distance and duration concisely. "
-        )
-
-        # Walking is unlikely to be affected by traffic
-        if travel_mode.upper() != "WALK":
-            response_directive += (
-                "If `departure_time` is present in the result, the duration is for "
-                "that future departure - phrase it as 'with expected traffic'. "
-                "If `departure_time` is NOT present, the duration is for leaving now - "
-                "phrase it as 'with current traffic'. "
-            )
-
-        response_directive += (
-            "If the user asked when to leave, subtract the duration from their "
-            "target arrival time."
-        )
-
-        return response_directive
-
     def _get_default_travel_mode(self) -> str:
         """Return the default travel mode."""
         return self.config.get(CONF_GOOGLE_ROUTES_DEFAULT_TRAVEL_MODE, "DRIVE")

@@ -149,12 +149,15 @@ async def test_volume_to_temperature_error(
         ('{"amount": "1", "from_unit": "ounce", "to_unit": "gram"}', 28.3495),
         ('{"amount": "1", "from_unit": "gram", "to_unit": "milligram"}', 1000.0),
         ('{"amount": "1", "from_unit": "stone", "to_unit": "pound"}', 14.0),
+        ('{"amount": 2, "from_unit": "stone", "to_unit": "pound"}', 28.0),
         # Same-unit weight conversions
         ('{"amount": "5", "from_unit": "kilogram", "to_unit": "kilogram"}', 5.0),
         ('{"amount": "16", "from_unit": "ounce", "to_unit": "ounce"}', 16.0),
         # Same-unit volume conversions
         ('{"amount": "1", "from_unit": "gallon", "to_unit": "gallon"}', 1.0),
         ('{"amount": "8", "from_unit": "fluid_ounce", "to_unit": "fluid_ounce"}', 8.0),
+        ('{"amount": 8, "from_unit": "fluid_ounce", "to_unit": "fluid_ounce"}', 8.0),
+        ('{"amount": 8.0, "from_unit": "fluid_ounce", "to_unit": "fluid_ounce"}', 8.0),
     ],
 )
 async def test_weight_conversions(
