@@ -30,6 +30,13 @@ _LOGGER = logging.getLogger(__name__)
 class FindPlacesTool(BaseTool):
     """Tool for finding places."""
 
+    annotations = llm.ToolAnnotations(
+        read_only=True,
+        destructive=False,
+        idempotent=True,
+        open_world=True,
+    )
+
     name = "find_places"
 
     description = (
@@ -43,11 +50,6 @@ class FindPlacesTool(BaseTool):
     prompt_description = (
         f"Use the `{name}` tool to search for information about a business or public location:\n"
         "- This includes address, phone number, and opening hours."
-    )
-
-    response_directive = (
-        "Use the search results to answer the users query.\n"
-        "Focus on answering the users request directly, rather than repeating the entirety of the results to them."
     )
 
     parameters = vol.Schema(

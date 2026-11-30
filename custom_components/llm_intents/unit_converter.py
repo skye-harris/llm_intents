@@ -121,6 +121,13 @@ class UnitConverterTool(BaseTool):
         },
     )
 
+    annotations = llm.ToolAnnotations(
+        read_only=True,
+        destructive=False,
+        idempotent=True,
+        open_world=False,
+    )
+
     async def async_call(
         self,
         hass: HomeAssistant,
@@ -128,7 +135,7 @@ class UnitConverterTool(BaseTool):
         llm_context: llm.LLMContext,
     ) -> ToolResult:
         """Execute the unit conversion and return the result."""
-        amount_str = tool_input.tool_args["amount"]
+        amount_str = str(tool_input.tool_args["amount"])
         from_unit = tool_input.tool_args["from_unit"].lower()
         to_unit = tool_input.tool_args["to_unit"].lower()
 

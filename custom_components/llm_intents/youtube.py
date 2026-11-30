@@ -37,11 +37,6 @@ class SearchYouTubeTool(BaseTool):
         "- Use this when the user wants to watch or play video content."
     )
 
-    response_directive = (
-        "Use the search results to answer the user's query.\n"
-        "If the user wants to play a video, use the play_video tool with the video URL."
-    )
-
     parameters = vol.Schema(
         {
             vol.Required(
@@ -54,6 +49,13 @@ class SearchYouTubeTool(BaseTool):
                 description="Number of videos to return (1-25). Use more when the user wants multiple options.",
             ): vol.All(int, vol.Range(min=1, max=25)),
         },
+    )
+
+    annotations = llm.ToolAnnotations(
+        read_only=True,
+        destructive=False,
+        idempotent=True,
+        open_world=True,
     )
 
     async def async_call(

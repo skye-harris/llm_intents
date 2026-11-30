@@ -132,6 +132,13 @@ class WeatherForecastTool(BaseTool):
         },
     )
 
+    annotations = llm.ToolAnnotations(
+        read_only=True,
+        destructive=False,
+        idempotent=False,
+        open_world=False,
+    )
+
     @staticmethod
     def _find_target_date(date_range: str) -> date | None:
         """Find our target date based on the input."""
@@ -283,23 +290,6 @@ class WeatherForecastTool(BaseTool):
                 formatter=_friendly_precipitation_chance,
             ),
         ]
-
-        days = {}
-        for day in forecast:
-            dt = datetime.fromisoformat(day["datetime"]).astimezone()
-            target_date = dt.date()
-            day_night = "day" if day.get("is_daytime", True) else "night"
-            date_str = target_date.strftime("%A %-d %B")
-
-            days[date_str] = days.get(
-                date_str,
-                {
-                    "day": {},
-                    "night": {},
-                },
-            )
-
-            days[date_str][day_night] = day
 
         output = []
         for day in forecast:
