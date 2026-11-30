@@ -52,11 +52,6 @@ class FindPlacesTool(BaseTool):
         "- This includes address, phone number, and opening hours."
     )
 
-    response_directive = (
-        "Use the search results to answer the users query.\n"
-        "Focus on answering the users request directly, rather than repeating the entirety of the results to them."
-    )
-
     parameters = vol.Schema(
         {
             vol.Required(

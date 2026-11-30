@@ -37,11 +37,6 @@ class SearchYouTubeTool(BaseTool):
         "- Use this when the user wants to watch or play video content."
     )
 
-    response_directive = (
-        "Use the search results to answer the user's query.\n"
-        "If the user wants to play a video, use the play_video tool with the video URL."
-    )
-
     parameters = vol.Schema(
         {
             vol.Required(
