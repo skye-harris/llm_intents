@@ -151,3 +151,43 @@ async def test_searxng_search_cleanup_text_called(
     assert mock_cleanup.call_count == 2
     mock_cleanup.assert_any_call("This is the content for result 1.")
     mock_cleanup.assert_any_call("This is the content for result 2.")
+
+
+async def test_searxng_search_orders_by_score(hass: HomeAssistant) -> None:
+    """Test that results are ranked by score before num_results is applied."""
+    tool = SearXngSearchTool(
+        {CONF_SEARXNG_URL: "http://localhost:8080", CONF_SEARXNG_NUM_RESULTS: 2},
+        hass,
+    )
+    # SearXNG groups results with and without thumbnails into separate
+    # blocks, so a high scoring result can appear late in the list.
+    response = {
+        "results": [
+            {
+                "title": "Low",
+                "content": "",
+                "url": "http://example.com/1",
+                "score": 0.2,
+            },
+            {
+                "title": "Mid",
+                "content": "",
+                "url": "http://example.com/2",
+                "score": 0.5,
+            },
+            {
+                "title": "Top",
+                "content": "",
+                "url": "http://example.com/3",
+                "score": 1.0,
+            },
+        ]
+    }
+
+    with patch(
+        "custom_components.llm_intents.searxng_search.async_get_clientsession",
+        return_value=mock_session(status=200, data=response),
+    ):
+        result = await tool.async_search("test query")
+
+    assert [item["title"] for item in result] == ["Top", "Mid"]
