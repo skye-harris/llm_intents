@@ -463,6 +463,7 @@ I would like to thank the following people for their contributions.
   <td align="center"><a href="https://github.com/balloob"><img src="https://avatars.githubusercontent.com/u/1444314?v=4" width="64" height="64" style="border-radius:50%"></a><br><sub><b><a href="https://github.com/balloob">balloob</a></b></sub></td>
   <td align="center"><a href="https://github.com/Nick2253"><img src="https://avatars.githubusercontent.com/u/926554?v=4" width="64" height="64" style="border-radius:50%"></a><br><sub><b><a href="https://github.com/Nick2253">Nick2253</a></b></sub></td>
   <td align="center"><a href="https://github.com/KGKallasmaa"><img src="https://avatars.githubusercontent.com/u/29797627?v=4" width="64" height="64" style="border-radius:50%"></a><br><sub><b><a href="https://github.com/KGKallasmaa">KGKallasmaa</a></b></sub></td>
+  <td align="center"><a href="https://github.com/TheOriginal92"><img src="https://avatars.githubusercontent.com/u/36191265?v=4" width="64" height="64" style="border-radius:50%"></a><br><sub><b><a href="https://github.com/TheOriginal92">TheOriginal92</a></b></sub></td>
 </tr>
 </table>
 
