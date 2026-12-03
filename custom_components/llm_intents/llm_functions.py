@@ -23,6 +23,7 @@ from .const import (
     CONF_SEARCH_PROVIDER_BRAVE_LLM,
     CONF_SEARCH_PROVIDER_KEENABLE,
     CONF_SEARCH_PROVIDER_SEARXNG,
+    CONF_SEARCH_PROVIDER_SPECSTREAM,
     CONF_SEARCH_PROVIDER_TAVILY,
     CONF_UNIT_CONVERTER_ENABLED,
     CONF_WEATHER_ENABLED,
@@ -43,6 +44,7 @@ from .home_control import HomeControlAPI
 from .keenable_search import KeenableSearchTool
 from .play_media import PlayVideoTool
 from .searxng_search import SearXngSearchTool
+from .specstream_search import SpecStreamSearchTool
 from .tavily_search import TavilySearchTool
 from .unit_converter import UnitConverterTool
 from .weather import WeatherForecastTool
@@ -71,6 +73,10 @@ SEARCH_CONF_ENABLED_MAP = [
     (
         lambda data: data.get(CONF_SEARCH_PROVIDER) == CONF_SEARCH_PROVIDER_KEENABLE,
         KeenableSearchTool,
+    ),
+    (
+        lambda data: data.get(CONF_SEARCH_PROVIDER) == CONF_SEARCH_PROVIDER_SPECSTREAM,
+        SpecStreamSearchTool,
     ),
     (CONF_GOOGLE_PLACES_ENABLED, FindPlacesTool),
     (CONF_GOOGLE_ROUTES_ENABLED, GetRouteTool),
