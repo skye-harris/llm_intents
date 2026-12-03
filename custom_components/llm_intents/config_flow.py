@@ -83,10 +83,13 @@ from .const import (
     CONF_SEARCH_PROVIDER_BRAVE_LLM,
     CONF_SEARCH_PROVIDER_KEENABLE,
     CONF_SEARCH_PROVIDER_SEARXNG,
+    CONF_SEARCH_PROVIDER_SPECSTREAM,
     CONF_SEARCH_PROVIDER_TAVILY,
     CONF_SEARCH_PROVIDERS,
     CONF_SEARXNG_NUM_RESULTS,
     CONF_SEARXNG_URL,
+    CONF_SPECSTREAM_API_KEY,
+    CONF_SPECSTREAM_NUM_RESULTS,
     CONF_TAVILY_API_KEY,
     CONF_TAVILY_CHUNKS_PER_SOURCE,
     CONF_TAVILY_COUNTRIES,
@@ -107,6 +110,7 @@ from .const import (
     PROVIDER_BRAVE,
     PROVIDER_GOOGLE,
     PROVIDER_KEENABLE,
+    PROVIDER_SPECSTREAM,
     PROVIDER_TAVILY,
     SERVICE_DEFAULTS,
 )
@@ -124,6 +128,7 @@ STEP_BRAVE_LLM = "brave_llm"
 STEP_SEARXNG = "searxng"
 STEP_TAVILY = "tavily"
 STEP_KEENABLE = "keenable"
+STEP_SPECSTREAM = "specstream"
 STEP_GOOGLE_API_KEY = "google_api_key"
 STEP_GOOGLE_PLACES = "google_places"
 STEP_GOOGLE_ROUTES = "google_routes"
@@ -194,6 +199,7 @@ def expand_config_for_schema(config: dict) -> dict:
     result[CONF_BRAVE_API_KEY] = provider_keys.get(PROVIDER_BRAVE, "")
     result[CONF_TAVILY_API_KEY] = provider_keys.get(PROVIDER_TAVILY, "")
     result[CONF_KEENABLE_API_KEY] = provider_keys.get(PROVIDER_KEENABLE, "")
+    result[CONF_SPECSTREAM_API_KEY] = provider_keys.get(PROVIDER_SPECSTREAM, "")
     return result
 
 
@@ -209,6 +215,8 @@ def merge_provider_api_keys_from_input(config_data: dict, user_input: dict) -> N
         provider_keys[PROVIDER_TAVILY] = user_input[CONF_TAVILY_API_KEY]
     if CONF_KEENABLE_API_KEY in user_input:
         provider_keys[PROVIDER_KEENABLE] = user_input[CONF_KEENABLE_API_KEY]
+    if CONF_SPECSTREAM_API_KEY in user_input:
+        provider_keys[PROVIDER_SPECSTREAM] = user_input[CONF_SPECSTREAM_API_KEY]
 
     if PROVIDER_BRAVE not in provider_keys and config_data.get(CONF_BRAVE_API_KEY):
         provider_keys[PROVIDER_BRAVE] = config_data[CONF_BRAVE_API_KEY]
@@ -219,6 +227,7 @@ def merge_provider_api_keys_from_input(config_data: dict, user_input: dict) -> N
     config_data.pop(CONF_GOOGLE_API_KEY, None)
     config_data.pop(CONF_TAVILY_API_KEY, None)
     config_data.pop(CONF_KEENABLE_API_KEY, None)
+    config_data.pop(CONF_SPECSTREAM_API_KEY, None)
 
 
 async def get_brave_schema(
@@ -374,6 +383,33 @@ async def get_keenable_schema(hass: HomeAssistant) -> vol.Schema:
             vol.Required(
                 CONF_KEENABLE_NUM_RESULTS,
                 default=SERVICE_DEFAULTS.get(CONF_KEENABLE_NUM_RESULTS),
+            ): NumberSelector(
+                NumberSelectorConfig(
+                    min=1,
+                    max=10,
+                    step=1,
+                    mode=NumberSelectorMode.SLIDER,
+                    unit_of_measurement="Results",
+                ),
+            ),
+        },
+    )
+
+
+async def get_specstream_schema(hass: HomeAssistant) -> vol.Schema:
+    """Return the schema for the SpecStream web search configuration."""
+    return vol.Schema(
+        {
+            vol.Required(
+                CONF_SPECSTREAM_API_KEY,
+            ): TextSelector(
+                TextSelectorConfig(
+                    type=TextSelectorType.PASSWORD,
+                ),
+            ),
+            vol.Required(
+                CONF_SPECSTREAM_NUM_RESULTS,
+                default=SERVICE_DEFAULTS.get(CONF_SPECSTREAM_NUM_RESULTS),
             ): NumberSelector(
                 NumberSelectorConfig(
                     min=1,
@@ -752,6 +788,10 @@ SEARCH_STEP_ORDER = {
         lambda data: data.get(CONF_SEARCH_PROVIDER) == CONF_SEARCH_PROVIDER_KEENABLE,
         get_keenable_schema,
     ],
+    STEP_SPECSTREAM: [
+        lambda data: data.get(CONF_SEARCH_PROVIDER) == CONF_SEARCH_PROVIDER_SPECSTREAM,
+        get_specstream_schema,
+    ],
     STEP_GOOGLE_API_KEY: [
         lambda data: (
             data.get(CONF_GOOGLE_PLACES_ENABLED)
@@ -924,6 +964,13 @@ class LlmIntentsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> FlowResult:
         """Handle Keenable configuration step."""
         return await self.handle_step(STEP_KEENABLE, user_input)
+
+    async def async_step_specstream(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> FlowResult:
+        """Handle SpecStream configuration step."""
+        return await self.handle_step(STEP_SPECSTREAM, user_input)
 
     async def async_step_google_api_key(
         self,
@@ -1209,6 +1256,13 @@ class LlmIntentsOptionsFlow(config_entries.OptionsFlowWithReload):
     ) -> FlowResult:
         """Handle Keenable configuration step in options flow."""
         return await self.handle_step(STEP_KEENABLE, user_input)
+
+    async def async_step_specstream(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> FlowResult:
+        """Handle SpecStream configuration step in options flow."""
+        return await self.handle_step(STEP_SPECSTREAM, user_input)
 
     async def async_step_google_api_key(
         self,
