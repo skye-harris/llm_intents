@@ -8,6 +8,7 @@ from unittest.mock import AsyncMock, MagicMock, Mock, patch
 from zoneinfo import ZoneInfo
 
 import pytest
+import voluptuous as vol
 from homeassistant.components.weather import WeatherEntityFeature
 from homeassistant.const import UnitOfTemperature
 from homeassistant.core import HomeAssistant
@@ -17,7 +18,10 @@ from homeassistant.helpers.selector import NumberSelectorMode
 from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.llm_intents.config_flow import get_weather_schema
+from custom_components.llm_intents.config_flow import (
+    NullableNumberSelector,
+    get_weather_schema,
+)
 from custom_components.llm_intents.const import DOMAIN
 from custom_components.llm_intents.weather import (
     OPEN_METEO_GEOCODING_URL,
@@ -1273,11 +1277,11 @@ def test_format_remote_daily_forecast(tool: WeatherForecastTool) -> None:
 
     assert result == (
         "- Date: Today (Friday)\n"
-        "  Temperature: 11 - 20\n"
+        "  Temperature: 11°C - 20°C\n"
         "  General Condition: cloudy\n"
         "  Chance of Precipitation: unlikely\n"
         "- Date: Saturday\n"
-        "  Temperature: 14 - 24\n"
+        "  Temperature: 14°C - 24°C\n"
         "  General Condition: slight rain\n"
         "  Chance of Precipitation: very likely"
     )
@@ -1314,7 +1318,7 @@ def test_format_remote_daily_forecast_without_low(
 
     result = tool._format_remote_daily_forecast(data, None, None)
 
-    assert "  Temperature: 20" in result
+    assert "  Temperature: 20°C" in result
     # Nothing is reported for data the response did not include.
     assert "General Condition" not in result
     assert "Chance of Precipitation" not in result
@@ -1351,11 +1355,11 @@ def test_format_remote_hourly_forecast(tool: WeatherForecastTool) -> None:
 
     assert result == (
         "- Time: 8am\n"
-        "  Temperature: 12\n"
+        "  Temperature: 12°C\n"
         "  General Condition: clear\n"
         "  Chance of Precipitation: none\n"
         "- Time: 9am\n"
-        "  Temperature: 16\n"
+        "  Temperature: 16°C\n"
         "  General Condition: partly cloudy\n"
         "  Chance of Precipitation: possible"
     )
@@ -1443,10 +1447,13 @@ async def test_get_remote_forecast_requests_hourly_for_a_day(
         )
 
     assert result is not None
-    assert result.startswith("Weather for Paris, Ile-de-France, France:\n")
+    assert result.startswith(
+        "Weather for Paris, Ile-de-France, France (local time: Friday, 7:00am):\n",
+    )
     assert "- Time: 8am" in result
 
     forecast_params = session.get.call_args_list[-1][1]["params"]
+    assert "current" in forecast_params
     assert "hourly" in forecast_params
     # Daily is requested alongside it, to fall back on once the day has gone.
     assert "daily" in forecast_params
@@ -1476,7 +1483,7 @@ async def test_get_remote_forecast_falls_back_to_daily_once_day_has_passed(
     assert result is not None
     assert "- Time:" not in result
     assert "- Date: Today (Friday)" in result
-    assert "  Temperature: 11 - 20" in result
+    assert "  Temperature: 11°C - 20°C" in result
 
 
 @pytest.mark.freeze_time("2026-05-01T12:00:00+00:00")
@@ -1533,7 +1540,7 @@ async def test_get_remote_forecast_resolves_day_at_the_location(
 
     assert result is not None
     # The 2 May entry is the only one kept once the day is resolved in Paris.
-    assert "- Time: 8am\n  Temperature: 9" in result
+    assert "- Time: 8am\n  Temperature: 9°C" in result
 
 
 async def test_get_remote_forecast_unknown_location(
@@ -1601,9 +1608,9 @@ async def test_async_call_with_location(
 
     assert isinstance(result, ToolResult)
     assert result.data["result"].startswith(
-        "Weather for Paris, Ile-de-France, France:",
+        "Weather for Paris, Ile-de-France, France (local time: Friday, 2:00pm):",
     )
-    assert "  Temperature: 11 - 20" in result.data["result"]
+    assert "  Temperature: 11°C - 20°C" in result.data["result"]
 
 
 async def test_async_call_with_location_not_found(
@@ -1695,10 +1702,11 @@ async def test_async_call_location_error_is_reported(
 @pytest.mark.parametrize(
     ("value", "source_unit", "requested_unit", "expected"),
     [
-        # Without a requested unit the value is reported exactly as it arrived.
-        (20.4, UnitOfTemperature.CELSIUS, None, 20),
-        (20.6, UnitOfTemperature.CELSIUS, None, 21),
-        ("20.4", UnitOfTemperature.CELSIUS, None, 20),
+        # Without a requested unit the source unit is preserved and labelled.
+        (20.4, UnitOfTemperature.CELSIUS, None, "20°C"),
+        (20.6, UnitOfTemperature.CELSIUS, None, "21°C"),
+        ("20.4", UnitOfTemperature.CELSIUS, None, "20°C"),
+        # Without any known unit, the rounded value is returned as-is.
         (20, None, None, 20),
         # A requested unit is labelled, and converted only when it differs.
         (20, UnitOfTemperature.CELSIUS, UnitOfTemperature.CELSIUS, "20°C"),
@@ -1717,33 +1725,49 @@ def test_format_temperature(
     requested_unit: str | None,
     expected: Any,
 ) -> None:
-    """Test that temperatures convert and label only when a unit is asked for."""
-    assert _format_temperature(value, source_unit, requested_unit) == expected
+    """Test that temperatures label with the source unit and convert when asked."""
+    assert (
+        _format_temperature(
+            value=value,
+            source_unit=source_unit,
+            requested_unit=requested_unit,
+        )
+        == expected
+    )
 
 
 @pytest.mark.parametrize(
-    ("high", "low", "requested_unit", "expected"),
+    ("high", "low", "source_unit", "requested_unit", "expected"),
     [
-        (20, 15, None, "15 - 20"),
-        (20, None, None, 20),
-        (20, 15, UnitOfTemperature.CELSIUS, "15°C - 20°C"),
-        (20, 15, UnitOfTemperature.FAHRENHEIT, "59°F - 68°F"),
-        (20, None, UnitOfTemperature.FAHRENHEIT, "68°F"),
-        (None, None, None, None),
+        (20, 15, UnitOfTemperature.CELSIUS, None, "15°C - 20°C"),
+        (20, None, UnitOfTemperature.CELSIUS, None, "20°C"),
+        (20, 15, None, None, "15 - 20"),
+        (20, None, None, None, 20),
+        (20, 15, UnitOfTemperature.CELSIUS, UnitOfTemperature.CELSIUS, "15°C - 20°C"),
+        (
+            20,
+            15,
+            UnitOfTemperature.CELSIUS,
+            UnitOfTemperature.FAHRENHEIT,
+            "59°F - 68°F",
+        ),
+        (20, None, UnitOfTemperature.CELSIUS, UnitOfTemperature.FAHRENHEIT, "68°F"),
+        (None, None, UnitOfTemperature.CELSIUS, None, None),
     ],
 )
 def test_format_temperature_range(
     high: Any,
     low: Any,
+    source_unit: str | None,
     requested_unit: str | None,
     expected: Any,
 ) -> None:
     """Test that a high and low pair converts and labels as a pair."""
     result = _format_temperature_range(
-        high,
-        low,
-        UnitOfTemperature.CELSIUS,
-        requested_unit,
+        high=high,
+        low=low,
+        source_unit=source_unit,
+        requested_unit=requested_unit,
     )
     assert result == expected
 
@@ -1895,7 +1919,7 @@ def test_current_temperature_sensor_converts_to_requested_unit(
 def test_current_temperature_sensor_without_requested_unit(
     hass: HomeAssistant,
 ) -> None:
-    """Test that the sensor is reported unconverted when no unit is asked for."""
+    """Test that the sensor is labelled with its own unit when no unit is asked for."""
     hass.states.async_set(
         "sensor.outside",
         "20",
@@ -1907,7 +1931,7 @@ def test_current_temperature_sensor_without_requested_unit(
         "sensor.outside",
     )
 
-    assert result == "- Time: current\n  Temperature: 20"
+    assert result == "- Time: current\n  Temperature: 20°C"
 
 
 @pytest.mark.freeze_time("2026-05-01T12:00:00+00:00")
@@ -2032,9 +2056,9 @@ def test_format_temperature_both_units(
 ) -> None:
     """Test that both units are reported, each labelled, when configured."""
     result = _format_temperature(
-        value,
-        source_unit,
-        requested_unit,
+        value=value,
+        source_unit=source_unit,
+        requested_unit=requested_unit,
         both_units=True,
     )
     assert result == expected
@@ -2057,10 +2081,10 @@ def test_format_temperature_range_both_units(
 ) -> None:
     """Test that each unit gets its own complete range."""
     result = _format_temperature_range(
-        high,
-        low,
-        UnitOfTemperature.CELSIUS,
-        requested_unit,
+        high=high,
+        low=low,
+        source_unit=UnitOfTemperature.CELSIUS,
+        requested_unit=requested_unit,
         both_units=True,
     )
     assert result == expected
@@ -2219,11 +2243,172 @@ async def test_weather_schema_offers_distance_and_both_units(
     fields = {str(key): (key, value) for key, value in schema.schema.items()}
 
     radius_key, radius_selector = fields["weather_local_place_radius"]
-    assert radius_key.default() == 100
+    assert isinstance(radius_key, vol.Optional)
+    assert radius_key.description == {"suggested_value": 100}
+    assert isinstance(radius_selector, NullableNumberSelector)
     assert radius_selector.config["mode"] == NumberSelectorMode.BOX
     assert radius_selector.config["unit_of_measurement"] == "km"
-    assert radius_selector(0) == 0
+    assert radius_selector("") is None
+    assert radius_selector(None) is None
+    assert radius_selector(100) == 100.0
+    with pytest.raises(vol.Invalid):
+        radius_selector(0)
 
     both_key, both_validator = fields["weather_both_temperature_units"]
     assert both_key.default() is False
     assert both_validator is bool
+
+
+async def test_geocode_location_unset_distance_disables_nearby_preference(
+    tool: WeatherForecastTool,
+    hass: HomeAssistant,
+) -> None:
+    """Test that unsetting Nearby Place Distance disables nearby matching."""
+    hass.config.latitude = -33.6
+    hass.config.longitude = 117.0
+    tool.config = {"weather_local_place_radius": None}
+    session = mock_open_meteo_session(RICHMOND_GEOCODING)
+
+    with patch_session(session):
+        result = await tool._geocode_location("Richmond")
+
+    assert result is not None
+    assert result["country"] == "United States"
+
+
+@pytest.mark.freeze_time("2026-05-01T12:00:00+00:00")
+async def test_get_remote_forecast_prefers_configured_weather_entity_unit(
+    tool: WeatherForecastTool,
+    hass: HomeAssistant,
+) -> None:
+    """Test that Open-Meteo uses the configured weather entity's unit over HA's."""
+    # HA is configured in Celsius, but the daily weather entity uses Fahrenheit.
+    hass.states.async_set(
+        "weather.home",
+        "sunny",
+        {"temperature_unit": UnitOfTemperature.FAHRENHEIT},
+    )
+    tool.config = {"weather_daily_entity": "weather.home"}
+    session = mock_open_meteo_session(PARIS_GEOCODING, DAILY_FORECAST)
+
+    with patch_session(session):
+        result = await tool._get_remote_forecast("Paris", "week", None)
+
+    assert result is not None
+    assert (
+        session.get.call_args_list[-1][1]["params"]["temperature_unit"] == "fahrenheit"
+    )
+    assert "  Temperature: 11°F - 20°F" in result
+
+
+async def test_configured_temperature_unit_falls_back_to_temperature_sensor(
+    tool: WeatherForecastTool,
+    hass: HomeAssistant,
+) -> None:
+    """Test that the configured temperature sensor unit is used if weather entities lack one."""
+    hass.states.async_set(
+        "sensor.outside_temp",
+        "72",
+        {"unit_of_measurement": UnitOfTemperature.FAHRENHEIT},
+    )
+    tool.config = {
+        "weather_daily_entity": "weather.missing",
+        "current_temperature_entity": "sensor.outside_temp",
+    }
+
+    assert tool._configured_temperature_unit() == UnitOfTemperature.FAHRENHEIT
+
+
+async def test_configured_temperature_unit_returns_none_when_unusable(
+    tool: WeatherForecastTool,
+    hass: HomeAssistant,
+) -> None:
+    """Test that unusable or missing entity units fall back cleanly to None."""
+    hass.states.async_set(
+        "sensor.outside_temp",
+        "295",
+        {"unit_of_measurement": UnitOfTemperature.KELVIN},
+    )
+    tool.config = {
+        "weather_daily_entity": "weather.missing",
+        "current_temperature_entity": "sensor.outside_temp",
+    }
+
+    assert tool._configured_temperature_unit() is None
+
+
+@pytest.mark.freeze_time("2026-05-01T09:15:00+00:00")
+async def test_get_remote_forecast_includes_current_weather_and_local_time(
+    tool: WeatherForecastTool,
+) -> None:
+    """Test that today's remote forecast includes destination local time and current entry."""
+    # 09:15 UTC = 5:15am in New York (EDT, UTC-4), 7:15pm in Sydney (AEST, UTC+10).
+    ny_geocoding = {
+        "results": [
+            {
+                "name": "New York",
+                "admin1": "New York",
+                "country": "United States",
+                "latitude": 40.7143,
+                "longitude": -74.006,
+                "timezone": "America/New_York",
+            },
+        ],
+    }
+    ny_forecast = {
+        "current": {
+            "time": "2026-05-01T05:15",
+            "temperature_2m": 10.2,
+            "weather_code": 0,
+        },
+        "hourly": {
+            "time": ["2026-05-01T05:00", "2026-05-01T18:00"],
+            "temperature_2m": [10.0, 18.0],
+            "weather_code": [0, 2],
+            "precipitation_probability": [0, 20],
+        },
+        "daily": {
+            "time": ["2026-05-01"],
+            "temperature_2m_max": [19.0],
+            "temperature_2m_min": [9.0],
+            "weather_code": [2],
+            "precipitation_probability_max": [20],
+        },
+    }
+    session = mock_open_meteo_session(ny_geocoding, ny_forecast)
+
+    with patch_session(session):
+        result = await tool._get_remote_forecast("New York", "today", date(2026, 5, 1))
+
+    assert result is not None
+    assert result.startswith(
+        "Weather for New York, United States (local time: Friday, 5:15am):\n"
+        "- Time: current\n"
+        "  Temperature: 10°C\n"
+        "  General Condition: clear\n"
+        "- Time: 5am\n",
+    )
+
+
+@pytest.mark.freeze_time("2026-05-01T12:00:00+00:00")
+async def test_get_remote_forecast_omits_local_time_when_timezone_unavailable(
+    tool: WeatherForecastTool,
+) -> None:
+    """Test that a place without a usable timezone omits local time from the header."""
+    no_tz_geocoding = {
+        "results": [
+            {
+                "name": "Paris",
+                "country": "France",
+                "latitude": 48.8534,
+                "longitude": 2.3488,
+            },
+        ],
+    }
+    session = mock_open_meteo_session(no_tz_geocoding, DAILY_FORECAST)
+
+    with patch_session(session):
+        result = await tool._get_remote_forecast("Paris", "week", None)
+
+    assert result is not None
+    assert result.startswith("Weather for Paris, France:\n")

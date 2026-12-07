@@ -656,12 +656,16 @@ async def get_weather_schema(hass: HomeAssistant) -> vol.Schema:
                     include_entities=temperature_sensors,
                 ),
             ),
-            vol.Required(
+            vol.Optional(
                 CONF_WEATHER_LOCAL_PLACE_RADIUS,
-                default=SERVICE_DEFAULTS.get(CONF_WEATHER_LOCAL_PLACE_RADIUS),
-            ): NumberSelector(
+                description={
+                    "suggested_value": SERVICE_DEFAULTS.get(
+                        CONF_WEATHER_LOCAL_PLACE_RADIUS,
+                    ),
+                },
+            ): NullableNumberSelector(
                 NumberSelectorConfig(
-                    min=0,
+                    min=1,
                     max=20000,
                     step=1,
                     mode=NumberSelectorMode.BOX,
@@ -976,6 +980,8 @@ class LlmIntentsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         user_input: dict[str, Any] | None = None,
     ) -> FlowResult:
         """Handle Weather configuration step."""
+        if user_input is not None:
+            self.config_data[CONF_WEATHER_LOCAL_PLACE_RADIUS] = None
         return await self.handle_step(STEP_WEATHER, user_input)
 
     async def async_step_basic_utilities(
@@ -1325,6 +1331,7 @@ class LlmIntentsOptionsFlow(config_entries.OptionsFlowWithReload):
             # Without a selection our dict will not contain a value for this, so lets just clear it here and itll be updated in .handle_step by existing logic if a value exists
             self.config_data[CONF_HOURLY_WEATHER_ENTITY] = None
             self.config_data[CONF_WEATHER_TEMPERATURE_SENSOR] = None
+            self.config_data[CONF_WEATHER_LOCAL_PLACE_RADIUS] = None
         return await self.handle_step(STEP_WEATHER, user_input)
 
     async def async_step_home_control(

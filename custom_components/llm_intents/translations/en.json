@@ -140,7 +140,7 @@
           "weather_daily_entity": "Weather entity to pull daily forecast data from",
           "weather_hourly_entity": "Optional weather entity to include hourly forecast data from",
           "current_temperature_entity": "Optional temperature sensor to include \"current\" temperature from",
-          "weather_local_place_radius": "When a named place has a namesake within this distance of your Home Assistant location, that nearby match is used instead of a more populous one elsewhere. Set to 0 to always use the best match overall",
+          "weather_local_place_radius": "When a named place has a namesake within this distance of your Home Assistant location, that nearby match is used instead of a more populous one elsewhere. Leave empty to always use the best match overall",
           "weather_both_temperature_units": "Report every temperature in both Celsius and Fahrenheit, so the LLM never has to convert between them itself"
         }
       },
@@ -328,7 +328,7 @@
           "weather_daily_entity": "Weather entity to pull daily forecast data from",
           "weather_hourly_entity": "Optional weather entity to include hourly forecast data from",
           "current_temperature_entity": "Optional temperature sensor to include \"current\" temperature from",
-          "weather_local_place_radius": "When a named place has a namesake within this distance of your Home Assistant location, that nearby match is used instead of a more populous one elsewhere. Set to 0 to always use the best match overall",
+          "weather_local_place_radius": "When a named place has a namesake within this distance of your Home Assistant location, that nearby match is used instead of a more populous one elsewhere. Leave empty to always use the best match overall",
           "weather_both_temperature_units": "Report every temperature in both Celsius and Fahrenheit, so the LLM never has to convert between them itself"
         }
       },

@@ -178,18 +178,18 @@ def _report_units(
     both_units: bool,
 ) -> list[str]:
     """
-    Return the units a temperature is reported in, or none to report it as-is.
+    Return the units a temperature is reported in, or none when unknown.
 
-    Reporting both units leads with the one asked for, else the one the data
-    is already in. Without a known unit to start from there is nothing to
-    convert, so the value is reported as-is.
+    Single-unit output uses the requested unit, falling back to the unit the
+    source data is already in. Reporting both units leads with the one asked
+    for, else the source unit. Without a known unit to start from there is
+    nothing to label or convert, so the value is reported as-is.
     """
-    if not both_units:
-        return [requested_unit] if requested_unit else []
-
     primary = requested_unit or source_unit
     if primary is None:
         return []
+    if not both_units:
+        return [primary]
     if primary == UnitOfTemperature.FAHRENHEIT:
         return [UnitOfTemperature.FAHRENHEIT, UnitOfTemperature.CELSIUS]
     return [UnitOfTemperature.CELSIUS, UnitOfTemperature.FAHRENHEIT]
@@ -207,19 +207,18 @@ def _convert_temperature(
 
 
 def _format_temperature(
+    *,
     value: float | str | None,
     source_unit: str | None,
     requested_unit: str | None,
-    *,
     both_units: bool = False,
 ) -> str | int | None:
     """
     Render a temperature for the LLM.
 
-    Forecast data already arrives in the unit its source reports in, so it is
-    reported as-is unless the LLM asked for a specific unit, or both units are
-    configured to be reported. Only then is it converted, and labelled with
-    its symbol so the unit is never ambiguous.
+    Values are labelled with their unit symbol whenever the unit is known,
+    converting into the requested unit (or both units when configured) as
+    needed.
     """
     if value is None:
         return None
@@ -236,11 +235,11 @@ def _format_temperature(
 
 
 def _format_temperature_range(
+    *,
     high: float | str | None,
     low: float | str | None,
     source_unit: str | None,
     requested_unit: str | None,
-    *,
     both_units: bool = False,
 ) -> str | int | None:
     """
@@ -251,14 +250,30 @@ def _format_temperature_range(
     """
     units = _report_units(source_unit, requested_unit, both_units)
     if high is None or len(units) <= 1:
-        high_text = _format_temperature(high, source_unit, requested_unit)
-        low_text = _format_temperature(low, source_unit, requested_unit)
+        high_text = _format_temperature(
+            value=high,
+            source_unit=source_unit,
+            requested_unit=requested_unit,
+        )
+        low_text = _format_temperature(
+            value=low,
+            source_unit=source_unit,
+            requested_unit=requested_unit,
+        )
         if low_text is None:
             return high_text
         return f"{low_text} - {high_text}"
 
     return " / ".join(
-        str(_format_temperature_range(high, low, source_unit, unit)) for unit in units
+        str(
+            _format_temperature_range(
+                high=high,
+                low=low,
+                source_unit=source_unit,
+                requested_unit=unit,
+            ),
+        )
+        for unit in units
     )
 
 
@@ -316,8 +331,8 @@ class WeatherForecastTool(BaseTool):
                 "unit",
                 description=(
                     "Optional temperature unit to report in, when the user asks "
-                    "for one specifically. Omit this to use the unit Home "
-                    "Assistant is configured with."
+                    "for one specifically. Omit this to use the configured "
+                    "weather entity's unit."
                 ),
             ): vol.In([UNIT_CELSIUS, UNIT_FAHRENHEIT]),
         },
@@ -416,7 +431,8 @@ class WeatherForecastTool(BaseTool):
         entity = self.hass.states.get(entity_id)
         if entity is None:
             return None
-        return entity.attributes.get("temperature_unit")
+        unit = entity.attributes.get("temperature_unit")
+        return unit if isinstance(unit, str) else None
 
     @property
     def _both_units(self) -> bool:
@@ -428,6 +444,23 @@ class WeatherForecastTool(BaseTool):
             ),
         )
 
+    def _configured_temperature_unit(self) -> str | None:
+        """Return the unit configured on the weather entities, if available."""
+        for key in (CONF_DAILY_WEATHER_ENTITY, CONF_HOURLY_WEATHER_ENTITY):
+            entity_id = self.config.get(key)
+            if entity_id:
+                unit = self._entity_temperature_unit(entity_id)
+                if unit in HA_TO_UNIT_ARG:
+                    return unit
+        sensor_id = self.config.get(CONF_WEATHER_TEMPERATURE_SENSOR)
+        if sensor_id:
+            sensor_state = self.hass.states.get(sensor_id)
+            if sensor_state is not None:
+                unit = sensor_state.attributes.get("unit_of_measurement")
+                if unit in HA_TO_UNIT_ARG:
+                    return unit
+        return None
+
     def _open_meteo_unit(self, requested_unit: str | None) -> str:
         """
         Return the unit Open-Meteo is asked for, and so returns its data in.
@@ -435,7 +468,11 @@ class WeatherForecastTool(BaseTool):
         Asking for the unit being reported in means single-unit data arrives
         ready to report and never needs converting.
         """
-        unit = requested_unit or self.hass.config.units.temperature_unit
+        unit = (
+            requested_unit
+            or self._configured_temperature_unit()
+            or self.hass.config.units.temperature_unit
+        )
         return unit if unit in HA_TO_UNIT_ARG else UnitOfTemperature.CELSIUS
 
     async def _get_daily_forecast(
@@ -473,10 +510,10 @@ class WeatherForecastTool(BaseTool):
         output = []
         for day in forecast:
             temperature = _format_temperature_range(
-                day["temperature"],
-                day.get("templow"),
-                source_unit,
-                requested_unit,
+                high=day["temperature"],
+                low=day.get("templow"),
+                source_unit=source_unit,
+                requested_unit=requested_unit,
                 both_units=self._both_units,
             )
             output.append(
@@ -526,10 +563,10 @@ class WeatherForecastTool(BaseTool):
         output = []
         for day in forecast:
             temperature = _format_temperature_range(
-                day["temperature"],
-                day.get("templow"),
-                source_unit,
-                requested_unit,
+                high=day["temperature"],
+                low=day.get("templow"),
+                source_unit=source_unit,
+                requested_unit=requested_unit,
                 both_units=self._both_units,
             )
             output.append(
@@ -577,9 +614,9 @@ class WeatherForecastTool(BaseTool):
         output = []
         for hour in forecast:
             temperature = _format_temperature(
-                hour["temperature"],
-                source_unit,
-                requested_unit,
+                value=hour["temperature"],
+                source_unit=source_unit,
+                requested_unit=requested_unit,
                 both_units=self._both_units,
             )
             output.append(
@@ -607,10 +644,12 @@ class WeatherForecastTool(BaseTool):
         sensor_state = hass.states.get(temperature_entity_id)
         if sensor_state and sensor_state.state not in ("unknown", "unavailable"):
             try:
+                raw_unit = sensor_state.attributes.get("unit_of_measurement")
+                source_unit = raw_unit if isinstance(raw_unit, str) else None
                 current_temp = _format_temperature(
-                    sensor_state.state,
-                    sensor_state.attributes.get("unit_of_measurement"),
-                    requested_unit,
+                    value=sensor_state.state,
+                    source_unit=source_unit,
+                    requested_unit=requested_unit,
                     both_units=both_units,
                 )
                 output.append(
@@ -690,13 +729,13 @@ class WeatherForecastTool(BaseTool):
         on the basis that somewhere nearby sharing the name is what was meant.
         Nothing nearby means the request is for somewhere genuinely distant,
         where Open-Meteo's own ranking is the better answer. How near counts
-        as nearby is configurable, and a distance of zero turns this off.
+        as nearby is configurable, and leaving it unset turns this off.
         """
         radius_km = self.config.get(
             CONF_WEATHER_LOCAL_PLACE_RADIUS,
             SERVICE_DEFAULTS[CONF_WEATHER_LOCAL_PLACE_RADIUS],
         )
-        if not radius_km:
+        if not radius_km or float(radius_km) <= 0:
             return None
         radius_metres = float(radius_km) * 1000
 
@@ -775,10 +814,10 @@ class WeatherForecastTool(BaseTool):
             if high is None:
                 continue
             temperature = _format_temperature_range(
-                high,
-                _at_index(lows, index),
-                source_unit,
-                requested_unit,
+                high=high,
+                low=_at_index(lows, index),
+                source_unit=source_unit,
+                requested_unit=requested_unit,
                 both_units=self._both_units,
             )
 
@@ -846,9 +885,9 @@ class WeatherForecastTool(BaseTool):
             if value is None:
                 continue
             temperature = _format_temperature(
-                value,
-                source_unit,
-                requested_unit,
+                value=value,
+                source_unit=source_unit,
+                requested_unit=requested_unit,
                 both_units=self._both_units,
             )
 
@@ -872,6 +911,39 @@ class WeatherForecastTool(BaseTool):
 
         return "\n".join(output)
 
+    def _format_remote_current_weather(
+        self,
+        data: dict,
+        requested_unit: str | None = None,
+    ) -> str | None:
+        """Build the current weather entry for a requested location."""
+        current = data.get("current") or {}
+        value = current.get("temperature_2m")
+        if value is None:
+            return None
+
+        source_unit = self._open_meteo_unit(requested_unit)
+        temperature = _format_temperature(
+            value=value,
+            source_unit=source_unit,
+            requested_unit=requested_unit,
+            both_units=self._both_units,
+        )
+        return "\n".join(
+            [
+                "- Time: current",
+                f"  Temperature: {temperature}",
+                *_build_attributes(
+                    _forecast_attributes(),
+                    {
+                        "condition": self._condition_from_code(
+                            current.get("weather_code"),
+                        ),
+                    },
+                ),
+            ],
+        )
+
     async def _get_remote_forecast(
         self,
         location: str,
@@ -892,8 +964,9 @@ class WeatherForecastTool(BaseTool):
         # The requested day is resolved against the destination's own clock,
         # where "today" can be a different calendar date than it is here.
         place_tz = self._place_timezone(place)
+        local_now = datetime.now(place_tz)
         if place_tz is not None and target_date is not None:
-            target_date = self._find_target_date(date_range, datetime.now(place_tz))
+            target_date = self._find_target_date(date_range, local_now)
 
         params = {
             "latitude": latitude,
@@ -907,6 +980,9 @@ class WeatherForecastTool(BaseTool):
         # data is always requested so that a day whose hours have all elapsed
         # can still fall back to its summary, as the entity path does.
         wants_hourly = date_range != "week" and target_date is not None
+        is_today_at_place = target_date is not None and target_date == local_now.date()
+        if is_today_at_place:
+            params["current"] = "temperature_2m,weather_code"
         if wants_hourly:
             params["hourly"] = "temperature_2m,weather_code,precipitation_probability"
         params["daily"] = (
@@ -940,10 +1016,26 @@ class WeatherForecastTool(BaseTool):
                 place_tz,
                 requested_unit,
             )
+        if is_today_at_place:
+            current_weather = self._format_remote_current_weather(
+                data,
+                requested_unit,
+            )
+            if current_weather:
+                forecast = (
+                    f"{current_weather}\n{forecast}" if forecast else current_weather
+                )
         if not forecast:
             return None
 
-        return f"Weather for {self._format_location_label(place)}:\n{forecast}"
+        header = f"Weather for {self._format_location_label(place)}"
+        if place_tz is not None:
+            local_time_label = (
+                f"{local_now.strftime('%A')}, {local_now.strftime('%-I:%M%p').lower()}"
+            )
+            header = f"{header} (local time: {local_time_label})"
+
+        return f"{header}:\n{forecast}"
 
     async def async_call(
         self,
