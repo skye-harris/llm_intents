@@ -13,4 +13,4 @@ aiohttp
 ruff
 voluptuous
 pre-commit
-wikipedia-api>=0.16.0
+wikipedia-api>=0.17.0
