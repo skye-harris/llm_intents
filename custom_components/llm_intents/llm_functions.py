@@ -24,6 +24,7 @@ from .const import (
     CONF_SEARCH_PROVIDER_KEENABLE,
     CONF_SEARCH_PROVIDER_SEARXNG,
     CONF_SEARCH_PROVIDER_TAVILY,
+    CONF_SEARCH_PROVIDER_WEBROUTER,
     CONF_UNIT_CONVERTER_ENABLED,
     CONF_WEATHER_ENABLED,
     CONF_WIKIPEDIA_ENABLED,
@@ -46,6 +47,7 @@ from .searxng_search import SearXngSearchTool
 from .tavily_search import TavilySearchTool
 from .unit_converter import UnitConverterTool
 from .weather import WeatherForecastTool
+from .webrouter_search import WebRouterSearchTool
 from .wikipedia import SearchWikipediaTool
 from .youtube import SearchYouTubeTool
 
@@ -71,6 +73,10 @@ SEARCH_CONF_ENABLED_MAP = [
     (
         lambda data: data.get(CONF_SEARCH_PROVIDER) == CONF_SEARCH_PROVIDER_KEENABLE,
         KeenableSearchTool,
+    ),
+    (
+        lambda data: data.get(CONF_SEARCH_PROVIDER) == CONF_SEARCH_PROVIDER_WEBROUTER,
+        WebRouterSearchTool,
     ),
     (CONF_GOOGLE_PLACES_ENABLED, FindPlacesTool),
     (CONF_GOOGLE_ROUTES_ENABLED, GetRouteTool),

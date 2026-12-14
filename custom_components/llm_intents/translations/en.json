@@ -89,6 +89,13 @@
           "keenable_api_key": "Leave empty to use the keyless public endpoint."
         }
       },
+      "webrouter": {
+        "title": "Configure WebRouter Web Search",
+        "description": "WebRouter works without an API key. It tries keyless search providers in order (Nimble first) until one answers, and sends the query to each provider it tries. It never reads provider API keys from the environment.",
+        "data": {
+          "webrouter_num_results": "Number of Results"
+        }
+      },
       "google_api_key": {
         "title": "Configure Google API Key",
         "description": "Enter your Google API key. This key is shared by Google Places and Google Routes.",
@@ -271,6 +278,13 @@
         },
         "data_description": {
           "keenable_api_key": "Leave empty to use the keyless public endpoint."
+        }
+      },
+      "webrouter": {
+        "title": "Configure WebRouter Web Search",
+        "description": "WebRouter works without an API key. It tries keyless search providers in order (Nimble first) until one answers, and sends the query to each provider it tries. It never reads provider API keys from the environment.",
+        "data": {
+          "webrouter_num_results": "Number of Results"
         }
       },
       "google_api_key": {

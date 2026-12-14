@@ -2,7 +2,7 @@
 
 Additional tools for LLM-backed Assist for Home Assistant:
 
-* **Web Search** powered by your choice of _Brave_, _Tavily_, _Keenable_ or _SearXNG_
+* **Web Search** powered by your choice of _Brave_, _Tavily_, _Keenable_, _WebRouter_ or _SearXNG_
 * **Location Search** powered by Google Places
 * **Routes & Travel Time** powered by Google Routes
 * **Wikipedia**
@@ -201,6 +201,30 @@ Uses the Keenable Search API to return titles, URLs and snippets. It works witho
 |---------------------|----------|---------|---------------------------------------------------------------------|
 | `API Key`           | ❌        | —       | Keenable API key. Leave empty to use the keyless public endpoint    |
 | `Number of Results` | ✅        | `5`     | Number of results to provide to the LLM                             |
+
+---
+
+### 🔍 WebRouter Web Search
+
+Uses the open source [WebRouter](https://github.com/Nimbleway/webrouter) library to return titles, URLs and snippets. It works without an API key.
+
+WebRouter tries keyless search providers in order until one answers, so one provider being down or rate limited does not leave the LLM without results.
+
+##### Requirements
+
+* No API key is needed. Provider API keys in Home Assistant's environment are never read.
+* The query is sent to each provider WebRouter tries. As of WebRouter 0.18 the order starts with Nimble, then Tavily, You.com, Exa, Parallel and Keenable.
+
+#### Configuration Steps
+
+1. Select "WebRouter" as the search provider during setup.
+2. Set the number of results to provide to the LLM.
+
+#### Options
+
+| Setting             | Required | Default | Description                             |
+|---------------------|----------|---------|-----------------------------------------|
+| `Number of Results` | ✅        | `5`     | Number of results to provide to the LLM |
 
 ---
 

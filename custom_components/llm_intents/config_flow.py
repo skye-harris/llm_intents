@@ -84,6 +84,7 @@ from .const import (
     CONF_SEARCH_PROVIDER_KEENABLE,
     CONF_SEARCH_PROVIDER_SEARXNG,
     CONF_SEARCH_PROVIDER_TAVILY,
+    CONF_SEARCH_PROVIDER_WEBROUTER,
     CONF_SEARCH_PROVIDERS,
     CONF_SEARXNG_NUM_RESULTS,
     CONF_SEARXNG_URL,
@@ -100,6 +101,7 @@ from .const import (
     CONF_UNIT_CONVERTER_ENABLED,
     CONF_WEATHER_ENABLED,
     CONF_WEATHER_TEMPERATURE_SENSOR,
+    CONF_WEBROUTER_NUM_RESULTS,
     CONF_WIKIPEDIA_ENABLED,
     CONF_WIKIPEDIA_NUM_RESULTS,
     CONF_YOUTUBE_ENABLED,
@@ -124,6 +126,7 @@ STEP_BRAVE_LLM = "brave_llm"
 STEP_SEARXNG = "searxng"
 STEP_TAVILY = "tavily"
 STEP_KEENABLE = "keenable"
+STEP_WEBROUTER = "webrouter"
 STEP_GOOGLE_API_KEY = "google_api_key"
 STEP_GOOGLE_PLACES = "google_places"
 STEP_GOOGLE_ROUTES = "google_routes"
@@ -374,6 +377,26 @@ async def get_keenable_schema(hass: HomeAssistant) -> vol.Schema:
             vol.Required(
                 CONF_KEENABLE_NUM_RESULTS,
                 default=SERVICE_DEFAULTS.get(CONF_KEENABLE_NUM_RESULTS),
+            ): NumberSelector(
+                NumberSelectorConfig(
+                    min=1,
+                    max=10,
+                    step=1,
+                    mode=NumberSelectorMode.SLIDER,
+                    unit_of_measurement="Results",
+                ),
+            ),
+        },
+    )
+
+
+async def get_webrouter_schema(hass: HomeAssistant) -> vol.Schema:
+    """Return the schema for WebRouter web search configuration."""
+    return vol.Schema(
+        {
+            vol.Required(
+                CONF_WEBROUTER_NUM_RESULTS,
+                default=SERVICE_DEFAULTS.get(CONF_WEBROUTER_NUM_RESULTS),
             ): NumberSelector(
                 NumberSelectorConfig(
                     min=1,
@@ -752,6 +775,10 @@ SEARCH_STEP_ORDER = {
         lambda data: data.get(CONF_SEARCH_PROVIDER) == CONF_SEARCH_PROVIDER_KEENABLE,
         get_keenable_schema,
     ],
+    STEP_WEBROUTER: [
+        lambda data: data.get(CONF_SEARCH_PROVIDER) == CONF_SEARCH_PROVIDER_WEBROUTER,
+        get_webrouter_schema,
+    ],
     STEP_GOOGLE_API_KEY: [
         lambda data: (
             data.get(CONF_GOOGLE_PLACES_ENABLED)
@@ -924,6 +951,13 @@ class LlmIntentsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> FlowResult:
         """Handle Keenable configuration step."""
         return await self.handle_step(STEP_KEENABLE, user_input)
+
+    async def async_step_webrouter(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> FlowResult:
+        """Handle WebRouter configuration step."""
+        return await self.handle_step(STEP_WEBROUTER, user_input)
 
     async def async_step_google_api_key(
         self,
@@ -1209,6 +1243,13 @@ class LlmIntentsOptionsFlow(config_entries.OptionsFlowWithReload):
     ) -> FlowResult:
         """Handle Keenable configuration step in options flow."""
         return await self.handle_step(STEP_KEENABLE, user_input)
+
+    async def async_step_webrouter(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> FlowResult:
+        """Handle WebRouter configuration step in options flow."""
+        return await self.handle_step(STEP_WEBROUTER, user_input)
 
     async def async_step_google_api_key(
         self,

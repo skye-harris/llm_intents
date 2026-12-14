@@ -15,7 +15,8 @@
     "custom_components.llm_intents"
   ],
     "requirements": [
-        "wikipedia-api>=0.16.0"
+        "wikipedia-api>=0.16.0",
+        "webrouter>=0.18,<0.19"
     ],
   "version": "1.13.0"
 }

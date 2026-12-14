@@ -20,6 +20,7 @@ from custom_components.llm_intents.config_flow import (
     STEP_TAVILY,
     STEP_USER,
     STEP_WEATHER,
+    STEP_WEBROUTER,
     STEP_WIKIPEDIA,
     get_basic_utilities_schema,
     get_brave_llm_schema,
@@ -33,6 +34,7 @@ from custom_components.llm_intents.config_flow import (
     get_searxng_schema,
     get_tavily_schema,
     get_weather_schema,
+    get_webrouter_schema,
     get_wikipedia_schema,
 )
 from custom_components.llm_intents.const import (
@@ -46,6 +48,7 @@ from custom_components.llm_intents.const import (
     CONF_SEARCH_PROVIDER_KEENABLE,
     CONF_SEARCH_PROVIDER_SEARXNG,
     CONF_SEARCH_PROVIDER_TAVILY,
+    CONF_SEARCH_PROVIDER_WEBROUTER,
     CONF_WEATHER_ENABLED,
     CONF_WIKIPEDIA_ENABLED,
 )
@@ -96,6 +99,12 @@ class TestGetNextStepInitialConfigOrder:
                 STEP_USER,
                 {CONF_SEARCH_PROVIDER: CONF_SEARCH_PROVIDER_KEENABLE},
                 (STEP_KEENABLE, get_keenable_schema),
+            ),
+            # WebRouter search provider
+            (
+                STEP_USER,
+                {CONF_SEARCH_PROVIDER: CONF_SEARCH_PROVIDER_WEBROUTER},
+                (STEP_WEBROUTER, get_webrouter_schema),
             ),
             # Google Places enabled
             (
