@@ -13,7 +13,7 @@ from .const import CONF_WEBROUTER_NUM_RESULTS, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
-WEBROUTER_TIMEOUT = 15.0
+WEBROUTER_TIMEOUT = 10.0
 WEBROUTER_MAX_CONTENT = 500
 
 _ROUTER_KEY = "webrouter_router"
