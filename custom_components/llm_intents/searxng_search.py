@@ -44,7 +44,17 @@ class SearXngSearchTool(SearchWebTool):
             data = await resp.json()
             if resp.status == HTTPStatus.OK:
                 results = []
-                for result in data.get("results", [])[0:num_results]:
+                # SearXNG groups its results into blocks (for example results
+                # with and without a thumbnail), so its list order is not the
+                # relevance order and the best hits can fall past num_results.
+                # Sort by score first; the sort is stable, so results without
+                # a score keep their original order.
+                ranked = sorted(
+                    data.get("results", []),
+                    key=lambda result: result.get("score") or 0,
+                    reverse=True,
+                )
+                for result in ranked[0:num_results]:
                     title = result.get("title")
                     content = await self.cleanup_text(result.get("content", ""))
 
