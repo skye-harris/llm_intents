@@ -6,7 +6,7 @@ Additional tools for LLM-backed Assist for Home Assistant:
 * **Location Search** powered by Google Places
 * **Routes & Travel Time** powered by Google Routes
 * **Wikipedia**
-* **Weather Forecast**
+* **Weather Forecast** from your own weather entities, or any named location via _Open-Meteo_
 * **YouTube Search and Playback**
 * **Basic Utilities** — Calculator, Unit Converter, and Date Information
 * **Entity History** — Part of the `Home control` domain
@@ -308,9 +308,16 @@ It is recommended, though optional, to also specify a weather entity that provid
 For cases where a specific days weather is requested (eg: `today`, `tomorrow`, `wednesday`), the hourly data will be provided if available.
 If data for the week is requested, no hourly forecast entity is set, or the hourly forecast does not contain data for the requested day, the daily weather data will be used instead.
 
+When you ask about a specific place (eg: `What is the weather in Paris this week?`), the forecast is retrieved from [Open-Meteo](https://open-meteo.com/) with no API key or extra setup required. Requests without a place name continue to use your configured Home Assistant weather entities.
+
+When a place name is shared by multiple locations around the world, a match within `Nearby Place Distance` of your Home Assistant location is preferred over a more populous namesake elsewhere. If no match is nearby, the best match overall is used. Leave `Nearby Place Distance` empty to always use the best match overall.
+
+Temperatures use your configured weather entity's unit by default (falling back to your Home Assistant unit system) and can be requested in `celsius` or `fahrenheit` (eg: `What is the weather in Paris in fahrenheit?`). Enable `Report Both Temperature Units` to include both °C and °F in every response (eg: `5°C / 41°F`).
+
 #### Requirements
 
 * An existing weather forecast integration configured within Home Assistant.
+* Weather for a named location additionally requires outbound internet access to Open-Meteo.
 
 #### Configuration Steps
 
@@ -318,14 +325,25 @@ If data for the week is requested, no hourly forecast entity is set, or the hour
 2. Select the weather entity that provides daily forecast information.
 3. Optionally, select the weather entity that provides hourly forecast information.
 4. Optionally, select a local temperature sensor entity to display current temperature for today's hourly forecast.
+5. Optionally, adjust the distance within which a named place is matched to a nearby namesake, and whether temperatures are reported in both units.
+
+#### LLM-provided arguments
+
+| Argument   | Required | Default             | Description                                                                |
+|------------|----------|---------------------|----------------------------------------------------------------------------|
+| `range`    | ✅        | —                   | One of `week`, `today`, `tomorrow`, or a weekday name such as `wednesday`. |
+| `location` | ❌        | local weather       | Place name to report the weather for. Omit to use your weather entities.   |
+| `unit`     | ❌        | Weather entity unit | `celsius` or `fahrenheit`. Set only when the user asks for a unit.         |
 
 ### Options
 
-| Setting                      | Required | Description                                                                                                 |
-|------------------------------|----------|-------------------------------------------------------------------------------------------------------------|
-| `Daily Weather Entity`       | ✅        | The weather entity to use for daily weather forecast data                                                   |
-| `Hourly Weather Entity`      | ❌        | The weather entity to use for hourly weather forecast data                                                  |
-| `Current Temperature Sensor` | ❌        | Optional local sensor entity to provide current temperature when requesting today's hourly weather forecast |
+| Setting                         | Required | Default | Description                                                                                                          |
+|---------------------------------|----------|---------|----------------------------------------------------------------------------------------------------------------------|
+| `Daily Weather Entity`          | ✅        | —       | The weather entity to use for daily weather forecast data                                                            |
+| `Hourly Weather Entity`         | ❌        | —       | The weather entity to use for hourly weather forecast data                                                           |
+| `Current Temperature Sensor`    | ❌        | —       | Optional local sensor entity to provide current temperature when requesting today's hourly weather forecast          |
+| `Nearby Place Distance`         | ❌        | `100`   | Distance in km within which a named place prefers a nearby namesake over a more populous one. Leave empty to disable |
+| `Report Both Temperature Units` | ❌        | Off     | Report every temperature in both celsius and fahrenheit                                                              |
 
 ### 🎥 YouTube Search + Playback
 
