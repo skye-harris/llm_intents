@@ -18,5 +18,5 @@
         "wikipedia-api>=0.16.0",
         "webrouter>=0.18,<0.19"
     ],
-  "version": "1.13.0"
+  "version": "1.14.0"
 }
