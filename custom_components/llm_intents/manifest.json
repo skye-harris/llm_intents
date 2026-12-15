@@ -14,8 +14,6 @@
   "loggers": [
     "custom_components.llm_intents"
   ],
-    "requirements": [
-        "wikipedia-api>=0.16.0"
-    ],
+  "requirements": [],
   "version": "1.14.0"
 }
