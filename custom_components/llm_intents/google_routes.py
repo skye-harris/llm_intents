@@ -36,21 +36,26 @@ _MILES_FEET_THRESHOLD = 0.1
 
 
 class GetRouteTool(BaseTool):
-    """Tool for computing routes from a configured home address."""
+    """Tool for computing routes from a user-specified origin or the home address."""
 
     name = "get_route"
 
     description = (
-        "Estimate travel distance and duration from the user's home to a "
-        "destination, or work out when to leave to arrive on time. Use it for "
-        "questions about how far, how long, or when to leave."
+        "Estimate travel distance and duration from a starting point to a "
+        "destination, or work out when to leave to arrive on time. If the "
+        "user says where they are starting from (e.g. 'from work', 'from "
+        "the zoo'), pass that as `origin`; if they don't specify a starting "
+        "point, omit `origin` and the user's home address is used. Use it "
+        "for questions about how far, how long, or when to leave."
     )
 
     prompt_description = (
-        f"Use the `{name}` tool to compute travel routes from the user's home address. "
-        "It returns distance and travel duration. To answer 'when should I leave to "
-        "arrive at <time>', call this tool to get the duration and subtract it from "
-        "the requested arrival time."
+        f"Use the `{name}` tool to compute travel routes. Pass the starting "
+        "point as `origin` only when the user specifies one (e.g. 'from the "
+        "airport'); otherwise omit it so the user's home address is used. "
+        "It returns distance and travel duration. To answer 'when should I "
+        "leave to arrive at <time>', call this tool to get the duration and "
+        "subtract it from the requested arrival time."
     )
 
     parameters: vol.Schemable
@@ -80,6 +85,17 @@ class GetRouteTool(BaseTool):
                         "Destination address, place name, or business name as the "
                         "user described it. Pass the user's wording verbatim - do "
                         "not invent a specific address."
+                    ),
+                ): str,
+                vol.Optional(
+                    "origin",
+                    description=(
+                        "Starting point of the trip as the user described "
+                        "it - an address, place name, or business name "
+                        "(e.g. 'work', 'the zoo', '123 Oak St'). Pass the "
+                        "user's wording verbatim. OMIT this parameter when "
+                        "the user did not specify where they are starting "
+                        "from; the user's home address is used automatically."
                     ),
                 ): str,
                 vol.Optional(
@@ -130,7 +146,7 @@ class GetRouteTool(BaseTool):
         api_key: str,
         query: str,
     ) -> dict | None:
-        """Resolve a freeform destination to a precise address via Places."""
+        """Resolve a freeform destination or origin to a precise address."""
         body: dict = {
             "textQuery": query,
             "pageSize": 1,
@@ -219,17 +235,19 @@ class GetRouteTool(BaseTool):
             return ToolResult(
                 data={"error": "Google API key not configured"}, error=True
             )
-        if not home_address:
-            return ToolResult(
-                data={"error": "Home address for Routes is not configured"},
-                error=True,
-            )
 
         destination_query = tool_input.tool_args["destination"]
+        origin_query = (tool_input.tool_args.get("origin") or "").strip()
         mode = tool_input.tool_args.get("mode", default_mode).upper()
         departure_time = self._resolve_departure_time(
             tool_input.tool_args.get("departure_time"),
         )
+
+        if not origin_query and not home_address:
+            return ToolResult(
+                data={"error": "Home address for Routes is not configured"},
+                error=True,
+            )
 
         resolved = await self._resolve_destination_via_places(
             hass,
@@ -238,11 +256,24 @@ class GetRouteTool(BaseTool):
         )
         destination_address = resolved["address"] if resolved else destination_query
 
+        if origin_query:
+            origin_resolved = await self._resolve_destination_via_places(
+                hass,
+                api_key,
+                origin_query,
+            )
+            origin_address = (
+                origin_resolved["address"] if origin_resolved else origin_query
+            )
+        else:
+            origin_resolved = None
+            origin_address = home_address
+
         imperial = hass.config.units is US_CUSTOMARY_SYSTEM
         units = "IMPERIAL" if imperial else "METRIC"
 
         body: dict = {
-            "origin": {"address": home_address},
+            "origin": {"address": origin_address},
             "destination": {"address": destination_address},
             "travelMode": mode,
             "units": units,
@@ -304,7 +335,7 @@ class GetRouteTool(BaseTool):
             )
 
             result: dict = {
-                "origin": home_address,
+                "origin": origin_address,
                 "destination": destination_address,
                 "travel_mode": mode,
                 "distance": _format_distance(distance_meters, imperial=imperial),
@@ -315,6 +346,10 @@ class GetRouteTool(BaseTool):
                 result["destination_name"] = resolved["name"]
             if destination_query != destination_address:
                 result["destination_query"] = destination_query
+            if origin_resolved and origin_resolved.get("name"):
+                result["origin_name"] = origin_resolved["name"]
+            if origin_query and origin_query != origin_address:
+                result["origin_query"] = origin_query
 
             if mode in ("DRIVE", "TWO_WHEELER") and static_seconds != duration_seconds:
                 result["duration_without_traffic"] = _format_duration(static_seconds)

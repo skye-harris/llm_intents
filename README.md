@@ -236,10 +236,11 @@ Search results include the location name, address, rating score, current open st
 
 ### 🗺️ Google Routes
 
-Computes travel distance and duration from a configured home address to any destination, using the Google Routes API. The duration includes live traffic for driving and motorcycle/scooter trips, making it suitable for questions like:
+Computes travel distance and duration from a starting point to any destination, using the Google Routes API. If you specify a starting point in your question, that is used; otherwise the configured home address is the default. The duration includes live traffic for driving and motorcycle/scooter trips, making it suitable for questions like:
 
 * `"how far of a drive is it to the airport"`
 * `"how long would it take to drive to X"`
+* `"how long is the drive from the zoo to the city museum"` — uses the stated starting point.
 * `"when should I leave to get to X by 6pm"` — the LLM uses the returned duration to work backwards from the target arrival time.
 
 When a future departure time is supplied, the API returns predicted traffic for that time window rather than current conditions.
@@ -253,7 +254,7 @@ When a future departure time is supplied, the API returns predicted traffic for 
 
 1. Enable "Google Routes" during setup.
 2. Enter your Google API key (the same key used for Google Places / YouTube if configured).
-3. Enter your home address — this is used as the starting point for all route lookups.
+3. Enter your home address — this is used as the starting point whenever you don't specify one in your question.
 4. Choose a default travel mode — used whenever the LLM doesn't specify one (e.g. select `WALK` if you don't drive).
 
 #### LLM-provided arguments
@@ -261,6 +262,7 @@ When a future departure time is supplied, the API returns predicted traffic for 
 | Argument         | Required | Default            | Description                                                            |
 |------------------|----------|--------------------|------------------------------------------------------------------------|
 | `destination`    | ✅        | —                  | Destination address, place name, or business name in the user's words. |
+| `origin`         | ❌        | home address       | Starting point in the user's words. Omit when none was given; home is used. |
 | `departure_time` | ❌        | `now`              | ISO 8601 departure time. Omit for an immediate departure.              |
 | `mode`           | ❌        | configured default | One of `DRIVE`, `WALK`, `BICYCLE`, `TRANSIT`, `TWO_WHEELER`.           |
 
@@ -269,7 +271,7 @@ When a future departure time is supplied, the API returns predicted traffic for 
 | Setting                | Required | Default | Description                                                             |
 |------------------------|----------|---------|-------------------------------------------------------------------------|
 | `API Key`              | ✅        | —       | Google API key with both Routes API and Places API (New) enabled        |
-| `Home Address`         | ✅        | —       | Starting point for route calculations (e.g. `123 Main St, Springfield`) |
+| `Home Address`         | ✅        | —       | Default starting point when no origin is specified (e.g. `123 Main St, Springfield`) |
 | `Default Travel Mode`  | ✅        | `DRIVE` | Travel mode used when the LLM doesn't specify one                       |
 
 Distance is reported in miles or kilometres based on your Home Assistant unit system.

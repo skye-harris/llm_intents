@@ -234,6 +234,161 @@ async def test_resolves_via_places_then_routes(
     assert routes_body["routingPreference"] == "TRAFFIC_AWARE"
 
 
+async def test_origin_overrides_home_address(
+    tool: GetRouteTool,
+    routes_hass: HomeAssistant,
+    cache_miss: Any,
+) -> None:
+    """A user-specified origin is resolved and used instead of home."""
+    places_responses = [
+        _places_response(
+            [
+                {
+                    "displayName": {"text": "City Museum"},
+                    "shortFormattedAddress": "1 City Museum Dr",
+                },
+            ],
+        ),
+        _places_response(
+            [
+                {
+                    "displayName": {"text": "The Zoo"},
+                    "shortFormattedAddress": "5 Zoo Ave",
+                },
+            ],
+        ),
+    ]
+    places_calls = {"n": 0}
+
+    session = AsyncMock()
+
+    def mock_post(url: str, **_kwargs: Any) -> MockContext:
+        response = AsyncMock()
+        response.status = 200
+        if "places" in url:
+            response.json = AsyncMock(
+                return_value=places_responses[places_calls["n"]],
+            )
+            places_calls["n"] += 1
+        else:
+            response.json = AsyncMock(return_value=_routes_response())
+        return MockContext(response)
+
+    session.post = Mock(side_effect=mock_post)
+
+    with patch(
+        "custom_components.llm_intents.google_routes.async_get_clientsession",
+        return_value=session,
+    ):
+        result = await tool.async_call(
+            routes_hass,
+            _tool_input(destination="city museum", origin="the zoo"),
+            Mock(),
+        )
+        assert isinstance(result, ToolResult)
+
+    body = result.data["result"]
+    assert body["origin"] == "5 Zoo Ave"
+    assert body["origin_name"] == "The Zoo"
+    assert body["origin_query"] == "the zoo"
+    assert body["destination"] == "1 City Museum Dr"
+
+    routes_body = session.post.call_args_list[-1].kwargs["json"]
+    assert routes_body["origin"] == {"address": "5 Zoo Ave"}
+    assert routes_body["destination"] == {"address": "1 City Museum Dr"}
+
+
+async def test_origin_places_miss_falls_back_to_raw_origin(
+    tool: GetRouteTool,
+    routes_hass: HomeAssistant,
+    cache_miss: Any,
+) -> None:
+    """An empty Places response for the origin leaves the raw origin in place."""
+    session = _make_session(
+        {
+            PLACES_URL: {"status": 200, "data": _places_response()},
+            ROUTES_URL: {"status": 200, "data": _routes_response()},
+        },
+    )
+
+    with patch(
+        "custom_components.llm_intents.google_routes.async_get_clientsession",
+        return_value=session,
+    ):
+        result = await tool.async_call(
+            routes_hass,
+            _tool_input(destination="park", origin="123 Oak St"),
+            Mock(),
+        )
+        assert isinstance(result, ToolResult)
+
+    body = result.data["result"]
+    assert body["origin"] == "123 Oak St"
+    assert "origin_query" not in body
+    assert "origin_name" not in body
+    routes_body = session.post.call_args_list[-1].kwargs["json"]
+    assert routes_body["origin"] == {"address": "123 Oak St"}
+
+
+async def test_origin_works_without_home_address_configured(
+    tool: GetRouteTool,
+    routes_hass: HomeAssistant,
+    config: dict,
+    cache_miss: Any,
+) -> None:
+    """An explicit origin works even when no home address is configured."""
+    config[CONF_GOOGLE_ROUTES_HOME_ADDRESS] = ""
+    session = _make_session(
+        {
+            PLACES_URL: {"status": 200, "data": _places_response()},
+            ROUTES_URL: {"status": 200, "data": _routes_response()},
+        },
+    )
+
+    with patch(
+        "custom_components.llm_intents.google_routes.async_get_clientsession",
+        return_value=session,
+    ):
+        result = await tool.async_call(
+            routes_hass,
+            _tool_input(destination="park", origin="work"),
+            Mock(),
+        )
+        assert isinstance(result, ToolResult)
+
+    assert result.data["result"]["origin"] == "work"
+
+
+async def test_omitted_origin_uses_home_address(
+    tool: GetRouteTool,
+    routes_hass: HomeAssistant,
+    cache_miss: Any,
+) -> None:
+    """With no origin supplied, the configured home address is the origin."""
+    session = _make_session(
+        {
+            PLACES_URL: {"status": 200, "data": _places_response()},
+            ROUTES_URL: {"status": 200, "data": _routes_response()},
+        },
+    )
+
+    with patch(
+        "custom_components.llm_intents.google_routes.async_get_clientsession",
+        return_value=session,
+    ):
+        result = await tool.async_call(
+            routes_hass,
+            _tool_input(destination="park"),
+            Mock(),
+        )
+        assert isinstance(result, ToolResult)
+
+    body = result.data["result"]
+    assert body["origin"] == "1 Test Lane, Test City"
+    assert "origin_query" not in body
+    assert "origin_name" not in body
+
+
 async def test_places_locationbias_uses_ha_home_coordinates(
     tool: GetRouteTool,
     routes_hass: HomeAssistant,
