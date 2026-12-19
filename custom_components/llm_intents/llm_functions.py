@@ -22,6 +22,7 @@ from .const import (
     CONF_HOME_CONTROL_ENABLED,
     CONF_SEARCH_PROVIDER_BRAVE_LLM,
     CONF_SEARCH_PROVIDER_KEENABLE,
+    CONF_SEARCH_PROVIDER_PARALLEL,
     CONF_SEARCH_PROVIDER_SEARXNG,
     CONF_SEARCH_PROVIDER_TAVILY,
     CONF_UNIT_CONVERTER_ENABLED,
@@ -41,6 +42,7 @@ from .google_places import FindPlacesTool
 from .google_routes import GetRouteTool
 from .home_control import HomeControlAPI
 from .keenable_search import KeenableSearchTool
+from .parallel_search import ParallelSearchTool
 from .play_media import PlayVideoTool
 from .searxng_search import SearXngSearchTool
 from .tavily_search import TavilySearchTool
@@ -71,6 +73,10 @@ SEARCH_CONF_ENABLED_MAP = [
     (
         lambda data: data.get(CONF_SEARCH_PROVIDER) == CONF_SEARCH_PROVIDER_KEENABLE,
         KeenableSearchTool,
+    ),
+    (
+        lambda data: data.get(CONF_SEARCH_PROVIDER) == CONF_SEARCH_PROVIDER_PARALLEL,
+        ParallelSearchTool,
     ),
     (CONF_GOOGLE_PLACES_ENABLED, FindPlacesTool),
     (CONF_GOOGLE_ROUTES_ENABLED, GetRouteTool),

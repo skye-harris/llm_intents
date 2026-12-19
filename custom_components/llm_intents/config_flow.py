@@ -77,11 +77,14 @@ from .const import (
     CONF_HOURLY_WEATHER_ENTITY,
     CONF_KEENABLE_API_KEY,
     CONF_KEENABLE_NUM_RESULTS,
+    CONF_PARALLEL_MAX_CHARS_PER_RESULT,
+    CONF_PARALLEL_NUM_RESULTS,
     CONF_PROVIDER_API_KEYS,
     CONF_SEARCH_PROVIDER,
     CONF_SEARCH_PROVIDER_BRAVE,
     CONF_SEARCH_PROVIDER_BRAVE_LLM,
     CONF_SEARCH_PROVIDER_KEENABLE,
+    CONF_SEARCH_PROVIDER_PARALLEL,
     CONF_SEARCH_PROVIDER_SEARXNG,
     CONF_SEARCH_PROVIDER_TAVILY,
     CONF_SEARCH_PROVIDERS,
@@ -126,6 +129,7 @@ STEP_BRAVE_LLM = "brave_llm"
 STEP_SEARXNG = "searxng"
 STEP_TAVILY = "tavily"
 STEP_KEENABLE = "keenable"
+STEP_PARALLEL = "parallel"
 STEP_GOOGLE_API_KEY = "google_api_key"
 STEP_GOOGLE_PLACES = "google_places"
 STEP_GOOGLE_ROUTES = "google_routes"
@@ -383,6 +387,38 @@ async def get_keenable_schema(hass: HomeAssistant) -> vol.Schema:
                     step=1,
                     mode=NumberSelectorMode.SLIDER,
                     unit_of_measurement="Results",
+                ),
+            ),
+        },
+    )
+
+
+async def get_parallel_schema(hass: HomeAssistant) -> vol.Schema:
+    """Return the schema for Parallel web search configuration."""
+    return vol.Schema(
+        {
+            vol.Required(
+                CONF_PARALLEL_NUM_RESULTS,
+                default=SERVICE_DEFAULTS.get(CONF_PARALLEL_NUM_RESULTS),
+            ): NumberSelector(
+                NumberSelectorConfig(
+                    min=1,
+                    max=10,
+                    step=1,
+                    mode=NumberSelectorMode.SLIDER,
+                    unit_of_measurement="Results",
+                ),
+            ),
+            vol.Optional(
+                CONF_PARALLEL_MAX_CHARS_PER_RESULT,
+                default=SERVICE_DEFAULTS.get(CONF_PARALLEL_MAX_CHARS_PER_RESULT),
+            ): NumberSelector(
+                NumberSelectorConfig(
+                    min=0,
+                    max=10000,
+                    step=100,
+                    mode=NumberSelectorMode.BOX,
+                    unit_of_measurement="Characters",
                 ),
             ),
         },
@@ -774,6 +810,10 @@ SEARCH_STEP_ORDER = {
         lambda data: data.get(CONF_SEARCH_PROVIDER) == CONF_SEARCH_PROVIDER_KEENABLE,
         get_keenable_schema,
     ],
+    STEP_PARALLEL: [
+        lambda data: data.get(CONF_SEARCH_PROVIDER) == CONF_SEARCH_PROVIDER_PARALLEL,
+        get_parallel_schema,
+    ],
     STEP_GOOGLE_API_KEY: [
         lambda data: (
             data.get(CONF_GOOGLE_PLACES_ENABLED)
@@ -946,6 +986,13 @@ class LlmIntentsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> FlowResult:
         """Handle Keenable configuration step."""
         return await self.handle_step(STEP_KEENABLE, user_input)
+
+    async def async_step_parallel(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> FlowResult:
+        """Handle Parallel configuration step."""
+        return await self.handle_step(STEP_PARALLEL, user_input)
 
     async def async_step_google_api_key(
         self,
@@ -1233,6 +1280,13 @@ class LlmIntentsOptionsFlow(config_entries.OptionsFlowWithReload):
     ) -> FlowResult:
         """Handle Keenable configuration step in options flow."""
         return await self.handle_step(STEP_KEENABLE, user_input)
+
+    async def async_step_parallel(
+        self,
+        user_input: dict[str, Any] | None = None,
+    ) -> FlowResult:
+        """Handle Parallel configuration step in options flow."""
+        return await self.handle_step(STEP_PARALLEL, user_input)
 
     async def async_step_google_api_key(
         self,

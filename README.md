@@ -2,7 +2,7 @@
 
 Additional tools for LLM-backed Assist for Home Assistant:
 
-* **Web Search** powered by your choice of _Brave_, _Tavily_, _Keenable_ or _SearXNG_
+* **Web Search** powered by your choice of _Brave_, _Tavily_, _Keenable_, _Parallel_ or _SearXNG_
 * **Location Search** powered by Google Places
 * **Routes & Travel Time** powered by Google Routes
 * **Wikipedia**
@@ -204,6 +204,37 @@ Uses the Keenable Search API to return titles, URLs and snippets. It works witho
 
 ---
 
+### 🔍 Parallel Web Search
+
+Uses Parallel's free MCP server to return titles, URLs and page excerpts chosen for the query. It works without an API key.
+
+##### Requirements
+
+* No API key or account is needed. Requests go to Parallel's keyless [MCP server](https://docs.parallel.ai/integrations/mcp/quickstart) at `https://mcp.parallel.ai/mcp`, which is free and rate-limited.
+* Parallel receives the search text the LLM provides, up to three short keyword searches built from it, and a `User-Agent` naming this integration, its version and Home Assistant's own version string. No API key, conversation history, location or other Home Assistant data is sent.
+* Parallel is only contacted when it is the selected search provider.
+
+#### Configuration Steps
+
+1. Select "Parallel" as the search provider during setup, or in the integration's options under `Configure Search Services`.
+2. Set the number of results and, optionally, the maximum characters per result.
+
+To stop using it, select another provider (or none) in the same place.
+
+#### Behaviour
+
+* The LLM can call it as `search_web` once `Search Services` is enabled for your Conversation Agent, as described above.
+* A search, including the connection handshake, has an 8 second limit in total so a voice reply is not left waiting. If Parallel is slow, rate-limited or unavailable, the LLM receives an error. No other provider is tried instead.
+* A `site:example.com` filter in the query is passed on to Parallel, and results from other domains are dropped. Only bare domains are supported, so anything after the domain is ignored.
+
+#### Options
+
+| Setting                         | Required | Default | Description                                                                                   |
+|---------------------------------|----------|---------|-----------------------------------------------------------------------------------------------|
+| `Number of Results`             | ✅        | `3`     | Number of results to provide to the LLM                                                       |
+| `Maximum Characters Per Result` | ❌        | `1500`  | Caps the excerpt text returned per result. Parallel's excerpts can be long. `0` means no cap |
+
+---
 ### 📍 Google Places
 
 Searches for locations, businesses, or points of interest using the Google Places API.
@@ -482,6 +513,7 @@ I would like to thank the following people for their contributions.
   <td align="center"><a href="https://github.com/Nick2253"><img src="https://avatars.githubusercontent.com/u/926554?v=4" width="64" height="64" style="border-radius:50%"></a><br><sub><b><a href="https://github.com/Nick2253">Nick2253</a></b></sub></td>
   <td align="center"><a href="https://github.com/KGKallasmaa"><img src="https://avatars.githubusercontent.com/u/29797627?v=4" width="64" height="64" style="border-radius:50%"></a><br><sub><b><a href="https://github.com/KGKallasmaa">KGKallasmaa</a></b></sub></td>
   <td align="center"><a href="https://github.com/TheOriginal92"><img src="https://avatars.githubusercontent.com/u/36191265?v=4" width="64" height="64" style="border-radius:50%"></a><br><sub><b><a href="https://github.com/TheOriginal92">TheOriginal92</a></b></sub></td>
+  <td align="center"><a href="https://github.com/georgeatparallel"><img src="https://avatars.githubusercontent.com/u/297992784?v=4" width="64" height="64" style="border-radius:50%"></a><br><sub><b><a href="https://github.com/georgeatparallel">georgeatparallel</a></b></sub></td>
 </tr>
 </table>
 
