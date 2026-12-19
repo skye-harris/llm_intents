@@ -89,6 +89,17 @@
           "keenable_api_key": "Leave empty to use the keyless public endpoint."
         }
       },
+      "parallel": {
+        "title": "Configure Parallel Web Search",
+        "description": "Parallel works without an API key, using its free, rate-limited MCP server at mcp.parallel.ai. Only the search text and search terms derived from it are sent, along with a User-Agent naming this integration and its version.",
+        "data": {
+          "parallel_num_results": "Number of Results",
+          "parallel_max_chars_per_result": "Maximum Characters Per Result"
+        },
+        "data_description": {
+          "parallel_max_chars_per_result": "Caps the excerpt text returned per result. Parallel's excerpts can run to several thousand characters per page. Set 0 for no cap."
+        }
+      },
       "google_api_key": {
         "title": "Configure Google API Key",
         "description": "Enter your Google API key. This key is shared by Google Places and Google Routes.",
@@ -275,6 +286,17 @@
         },
         "data_description": {
           "keenable_api_key": "Leave empty to use the keyless public endpoint."
+        }
+      },
+      "parallel": {
+        "title": "Configure Parallel Web Search",
+        "description": "Parallel works without an API key, using its free, rate-limited MCP server at mcp.parallel.ai. Only the search text and search terms derived from it are sent, along with a User-Agent naming this integration and its version.",
+        "data": {
+          "parallel_num_results": "Number of Results",
+          "parallel_max_chars_per_result": "Maximum Characters Per Result"
+        },
+        "data_description": {
+          "parallel_max_chars_per_result": "Caps the excerpt text returned per result. Parallel's excerpts can run to several thousand characters per page. Set 0 for no cap."
         }
       },
       "google_api_key": {
