@@ -2,7 +2,7 @@
 
 Additional tools for LLM-backed Assist for Home Assistant:
 
-* **Web Search** powered by your choice of _Brave_, _Tavily_, _Keenable_, _SpecStream_ or _SearXNG_
+* **Web Search** powered by your choice of _Brave_, _Tavily_, _Keenable_, _SpecStream_, _Parallel_ or _SearXNG_
 * **Location Search** powered by Google Places
 * **Routes & Travel Time** powered by Google Routes
 * **Wikipedia**
@@ -226,6 +226,28 @@ Uses the SpecStream web search API to return titles, URLs and the best passages 
 | `API Key`                       | ✅       | —       | SpecStream API key                                                |
 | `Number of Results`             | ✅       | `5`     | Number of results to provide to the LLM                           |
 | `Maximum Highlights Per Result` | ✅       | `2`     | Maximum number of highlight snippets to provide per search result |
+
+---
+
+### 🔍 Parallel Web Search
+
+Uses Parallel's free MCP server to return titles, URLs and page excerpts chosen for the query. It works without an API key, and a search is given 8 seconds in total so a voice reply is not left waiting.
+
+##### Requirements
+
+* No API key or account is needed. Requests go to Parallel's keyless [MCP server](https://docs.parallel.ai/integrations/mcp/quickstart), which is free and rate-limited.
+
+#### Configuration Steps
+
+1. Select "Parallel" as the search provider during setup.
+2. Set the number of results to provide to the LLM, and optionally the maximum characters per result.
+
+#### Options
+
+| Setting                         | Required | Default | Description                                                       |
+|---------------------------------|----------|---------|-------------------------------------------------------------------|
+| `Number of Results`             | ✅       | `3`     | Number of results to provide to the LLM                           |
+| `Maximum Characters Per Result` | ❌       | `1500`  | Caps the excerpt text returned per result. Leave empty for no cap |
 
 ---
 
@@ -507,6 +529,7 @@ I would like to thank the following people for their contributions.
   <td align="center"><a href="https://github.com/Nick2253"><img src="https://avatars.githubusercontent.com/u/926554?v=4" width="64" height="64" style="border-radius:50%"></a><br><sub><b><a href="https://github.com/Nick2253">Nick2253</a></b></sub></td>
   <td align="center"><a href="https://github.com/KGKallasmaa"><img src="https://avatars.githubusercontent.com/u/29797627?v=4" width="64" height="64" style="border-radius:50%"></a><br><sub><b><a href="https://github.com/KGKallasmaa">KGKallasmaa</a></b></sub></td>
   <td align="center"><a href="https://github.com/TheOriginal92"><img src="https://avatars.githubusercontent.com/u/36191265?v=4" width="64" height="64" style="border-radius:50%"></a><br><sub><b><a href="https://github.com/TheOriginal92">TheOriginal92</a></b></sub></td>
+  <td align="center"><a href="https://github.com/georgeatparallel"><img src="https://avatars.githubusercontent.com/u/297992784?v=4" width="64" height="64" style="border-radius:50%"></a><br><sub><b><a href="https://github.com/georgeatparallel">georgeatparallel</a></b></sub></td>
 </tr>
 </table>
 
