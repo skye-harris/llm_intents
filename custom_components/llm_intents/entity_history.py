@@ -135,6 +135,7 @@ class EntityHistoryTool(BaseTool):
         "- If the user wants to know when a person left or arrived home.\n"
         "For thermostats, covers, lights, fans, humidifiers, water heaters and media players, each record also lists key attributes, "
         "such as `hvac_action` (whether a thermostat was actually heating or cooling) and the target temperature, and a change in them is a new record: use them to answer when heating started or stopped.\n"
+        "A cover is `open` at any position above 0: `current_position` says how far (0 = closed, 100 = fully open), so `open` at 15 means mostly closed.\n"
         "Example queries: `What time did the kitchen reach 25 degrees?` `When was the bedroom light turned off?` `What was the temperature outside at 8am this morning?` `Since when has the heating been on?`"
     )
     prompt_description = None
@@ -179,6 +180,8 @@ class EntityHistoryTool(BaseTool):
         """Format a state record into an LLM-friendly dict with human-readable timestamps."""
         # as_dict() returns a ReadOnlyDict — copy to a mutable dict first.
         result = dict(state.as_dict() if isinstance(state, State) else state)
+        # The result names the entity once, at the top.
+        result.pop("entity_id", None)
 
         # Report only the attributes that matter for this domain.
         if attributes:
@@ -341,7 +344,9 @@ class EntityHistoryTool(BaseTool):
                     )
                 )
 
-            results: dict[str, Any] = {}
+            # Name the entity, so the model can tell the results of several
+            # calls apart.
+            results: dict[str, Any] = {"name": entity_name, "entity_id": entity_id}
             for sublist in result.values():
                 if not sublist:
                     continue
@@ -366,12 +371,11 @@ class EntityHistoryTool(BaseTool):
         last_state = remaining[-1] if remaining else start_state
 
         filtered = self._filter_unavailable(remaining)
-        # With attributes, every update is read, so the first update usually
-        # repeats the start of the period: compare it with the start too.
+        # Compare the first record with the start of the period too: it can
+        # repeat it after a filtered unavailable gap (e.g. a restart), and
+        # with attributes every update is read.
         deduplicated = self._deduplicate_consecutive(
-            filtered,
-            attributes,
-            previous=start_state if attributes else None,
+            filtered, attributes, previous=start_state
         )
 
         if not deduplicated:

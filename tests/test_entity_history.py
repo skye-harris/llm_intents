@@ -220,7 +220,7 @@ async def test_early_return_no_sampled_states(
     assert isinstance(result, ToolResult)
 
     if expect_empty_result:
-        assert result.data == {}
+        assert result.data == {"name": "Test", "entity_id": entity_id}
     else:
         assert "stats" in result.data
         assert "sampled_states" not in result.data
@@ -834,7 +834,7 @@ async def test_async_call_reads_attributes_for_attribute_domains(
             MagicMock(),
         )
 
-    assert result.data == {}
+    assert result.data == {"name": "Test", "entity_id": entity_id}
     kwargs = mock_history.call_args.kwargs
     assert kwargs["include_start_time_state"] is True
     assert kwargs["significant_changes_only"] is state_only
@@ -891,7 +891,10 @@ async def test_async_call_reports_when_heating_started(
         MagicMock(),
     )
 
+    assert result.data["name"] == "Bedroom"
+    assert result.data["entity_id"] == "climate.bedroom"
     records = result.data["sampled_states"]
+    assert all("entity_id" not in r for r in records)
     assert [r["attributes"] for r in records] == [
         {"hvac_action": "idle", "temperature": 23.0, "current_temperature": 20.4},
         {"hvac_action": "heating", "temperature": 23.0, "current_temperature": 20.4},
@@ -1024,3 +1027,31 @@ def test_deduplicate_consecutive_against_previous() -> None:
     result = tool._deduplicate_consecutive(states, CLIMATE_ATTRIBUTES, previous)
 
     assert result == [states[1]]
+
+
+def test_process_entity_states_ignores_unavailable_gap() -> None:
+    """Test that a restart gap does not look like a change."""
+    start = datetime(2024, 1, 15, 0, 0, tzinfo=UTC)
+    states = [
+        State("binary_sensor.window", "off", last_changed=start),
+        State(
+            "binary_sensor.window",
+            "unavailable",
+            last_changed=start + timedelta(hours=13),
+        ),
+        State(
+            "binary_sensor.window",
+            "off",
+            last_changed=start + timedelta(hours=13, minutes=2),
+        ),
+    ]
+
+    tool = EntityHistoryTool({}, MagicMock())
+    result = tool._process_entity_states(states, {})
+
+    assert "sampled_states" not in result
+    assert result["stats"] == {
+        "state_at_search_start": "off",
+        "state_at_end": "off",
+        "total_data_points": 1,
+    }
