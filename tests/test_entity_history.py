@@ -758,7 +758,7 @@ def test_deduplicate_consecutive(
 
 
 # ---------------------------------------------------------------------------
-# Attribute history — thermostats, covers, lights and similar domains
+# Attribute history — thermostats, covers, media players and similar domains
 # ---------------------------------------------------------------------------
 
 CLIMATE_ATTRIBUTES = HISTORY_ATTRIBUTES["climate"]
@@ -798,7 +798,9 @@ def _format_time(when: datetime) -> str:
         ("sensor.temperature", "sensor", True),
         ("binary_sensor.window", "binary_sensor", True),
         ("climate.bedroom", "climate", False),
-        ("light.desk", "light", False),
+        # Home Assistant does not record light brightness: state only.
+        ("light.desk", "light", True),
+        ("media_player.radio", "media_player", False),
         ("cover.blinds", "cover", False),
     ],
 )
@@ -960,16 +962,20 @@ def test_process_entity_states_without_attributes_unchanged() -> None:
 @pytest.mark.parametrize(
     ("attributes", "item", "expected"),
     [
-        # Light brightness is reported as a percentage.
+        # Only the listed attributes are reported.
         (
-            HISTORY_ATTRIBUTES["light"],
-            State("light.desk", "on", {"brightness": 128, "color_mode": "brightness"}),
-            {"brightness_pct": 50},
+            HISTORY_ATTRIBUTES["media_player"],
+            State(
+                "media_player.radio",
+                "playing",
+                {"media_title": "Avalon", "media_position": 12, "volume_level": 0.4},
+            ),
+            {"media_title": "Avalon"},
         ),
         # Unset attributes are left out.
         (
-            HISTORY_ATTRIBUTES["light"],
-            State("light.desk", "off", {"brightness": None}),
+            HISTORY_ATTRIBUTES["fan"],
+            State("fan.purifier", "off", {"percentage": None, "preset_mode": None}),
             {},
         ),
         # Records may be plain dicts.

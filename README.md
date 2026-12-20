@@ -460,7 +460,7 @@ Additionally, the inbuilt Assist tools can be disabled on a per-tool basis, in c
 
 - **Entity History Tool** — Retrieves the past (historic) states of an entity from the Home Assistant recorder database.
     This tool returns summary statistics (min, max, average for numeric entities) along with a downsampled set of significant state changes, making it efficient for the LLM to answer questions like _"What time did [name] get home last night?"_
-    For thermostats, water heaters, humidifiers, covers, valves, lights, fans and media players, each record also carries the key attributes of its domain, such as `hvac_action` and the target temperature, and a change in them counts as a change.
+    For thermostats, water heaters, humidifiers, covers, valves, fans and media players, each record also carries the key attributes of its domain, such as `hvac_action` and the target temperature, and a change in them counts as a change.
     This answers questions the state alone cannot, like _"When did the heating start in the bedroom?"_ (a thermostat stays `heat` while it switches between heating and idle) or _"What was playing on the radio at noon?"_
 
 ---

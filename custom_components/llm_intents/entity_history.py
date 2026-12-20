@@ -54,8 +54,10 @@ def _state_value(item: State | dict[str, Any]) -> str:
 
 # For these domains the state alone does not say what happened: a thermostat
 # stays `heat` while it switches between heating and idle and while its target
-# changes, a light stays `on` while it is dimmed. Their history is read with
-# attributes, and each record reports the attributes listed here.
+# changes, a media player stays `playing` from one track to the next. Their
+# history is read with attributes, and each record reports the attributes
+# listed here. Only attributes the recorder keeps are of use: lights are not
+# listed, because Home Assistant does not record brightness or colour.
 HISTORY_ATTRIBUTES: dict[str, tuple[str, ...]] = {
     "climate": (
         "hvac_action",
@@ -69,7 +71,6 @@ HISTORY_ATTRIBUTES: dict[str, tuple[str, ...]] = {
     "humidifier": ("action", "mode", "humidity", "current_humidity"),
     "cover": ("current_position", "current_tilt_position"),
     "valve": ("current_position",),
-    "light": ("brightness",),
     "fan": ("percentage", "preset_mode"),
     "media_player": ("media_title", "media_artist", "source"),
 }
@@ -95,11 +96,7 @@ def _attribute_values(
     source = (
         item.attributes if isinstance(item, State) else item.get("attributes") or {}
     )
-    values = {name: source[name] for name in attributes if source.get(name) is not None}
-    # Lights report brightness as 0-255; the Assist tools use a percentage.
-    if isinstance(brightness := values.pop("brightness", None), int | float):
-        values["brightness_pct"] = round(brightness / 255 * 100)
-    return values
+    return {name: source[name] for name in attributes if source.get(name) is not None}
 
 
 def _change_key(
@@ -133,7 +130,7 @@ class EntityHistoryTool(BaseTool):
         "- If the user wants information for a particular time period, such as the morning, evening, or overnight, ensure that the start and end times encapsulate the entire duration.\n"
         "- If the user wants to know the last time something changed, ensure to use the current date and time as the search end time.\n"
         "- If the user wants to know when a person left or arrived home.\n"
-        "For thermostats, covers, lights, fans, humidifiers, water heaters and media players, each record also lists key attributes, "
+        "For thermostats, covers, valves, fans, humidifiers, water heaters and media players, each record also lists key attributes, "
         "such as `hvac_action` (whether a thermostat was actually heating or cooling) and the target temperature, and a change in them is a new record: use them to answer when heating started or stopped.\n"
         "A cover is `open` at any position above 0: `current_position` says how far (0 = closed, 100 = fully open), so `open` at 15 means mostly closed.\n"
         "Example queries: `What time did the kitchen reach 25 degrees?` `When was the bedroom light turned off?` `What was the temperature outside at 8am this morning?` `Since when has the heating been on?`"
