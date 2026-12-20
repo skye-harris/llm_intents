@@ -9,8 +9,11 @@ from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers.llm import ToolResult
 
 from custom_components.llm_intents.entity_history import (
+    HISTORY_ATTRIBUTES,
     MAX_HISTORY_RESULTS,
     EntityHistoryTool,
+    _attribute_values,
+    _change_key,
     _state_value,
 )
 
@@ -752,3 +755,272 @@ def test_deduplicate_consecutive(
     assert len(result) == expected_count
     for i, val in enumerate(expected_values):
         assert _state_value(result[i]) == val
+
+
+# ---------------------------------------------------------------------------
+# Attribute history — thermostats, covers, lights and similar domains
+# ---------------------------------------------------------------------------
+
+CLIMATE_ATTRIBUTES = HISTORY_ATTRIBUTES["climate"]
+
+
+def _climate_state(
+    when: datetime,
+    hvac_action: str,
+    target: float,
+    current: float,
+    *,
+    state: str = "heat",
+    state_since: datetime | None = None,
+) -> State:
+    return State(
+        "climate.bedroom",
+        state,
+        {
+            "hvac_action": hvac_action,
+            "temperature": target,
+            "current_temperature": current,
+            "friendly_name": "Bedroom",
+            "hvac_modes": ["off", "heat"],
+        },
+        last_changed=state_since or when,
+        last_updated=when,
+    )
+
+
+def _format_time(when: datetime) -> str:
+    return when.astimezone().strftime("%a %e %b %Y, %I:%M %p")
+
+
+@pytest.mark.parametrize(
+    ("entity_id", "domain", "state_only"),
+    [
+        ("sensor.temperature", "sensor", True),
+        ("binary_sensor.window", "binary_sensor", True),
+        ("climate.bedroom", "climate", False),
+        ("light.desk", "light", False),
+        ("cover.blinds", "cover", False),
+    ],
+)
+async def test_async_call_reads_attributes_for_attribute_domains(
+    mock_recorder: tuple[MagicMock, MagicMock],
+    hass: HomeAssistant,
+    entity_id: str,
+    domain: str,
+    state_only: bool,
+) -> None:
+    """Test that attribute domains are read with every update and attributes."""
+    mock_find, mock_get_instance = mock_recorder
+    mock_find.return_value = State(entity_id, "on")
+    mock_get_instance.return_value.async_add_executor_job = AsyncMock(
+        side_effect=lambda job: job()
+    )
+
+    tool = EntityHistoryTool({}, hass)
+    with patch(
+        "custom_components.llm_intents.entity_history.history.get_significant_states_with_session",
+        return_value={entity_id: []},
+    ) as mock_history:
+        result = await tool.async_call(
+            hass,
+            MagicMock(
+                tool_args={
+                    "name": "Test",
+                    "domain": domain,
+                    "start_date_time": "2024-01-15 00:00",
+                    "end_date_time": "2024-01-15 23:59",
+                }
+            ),
+            MagicMock(),
+        )
+
+    assert result.data == {}
+    kwargs = mock_history.call_args.kwargs
+    assert kwargs["include_start_time_state"] is True
+    assert kwargs["significant_changes_only"] is state_only
+    assert kwargs["minimal_response"] is state_only
+    assert kwargs["no_attributes"] is state_only
+
+
+async def test_async_call_reports_when_heating_started(
+    mock_recorder: tuple[MagicMock, MagicMock],
+    hass: HomeAssistant,
+) -> None:
+    """Test that a thermostat's history shows when it started heating."""
+    mock_find, mock_get_instance = mock_recorder
+    mock_find.return_value = State("climate.bedroom", "heat")
+
+    midnight = datetime(2024, 1, 15, 0, 0, tzinfo=UTC)
+    heat_on = datetime(2024, 1, 14, 22, 0, tzinfo=UTC)
+    target_up = datetime(2024, 1, 15, 7, 30, tzinfo=UTC)
+    reached = datetime(2024, 1, 15, 9, 0, tzinfo=UTC)
+    states = [
+        # State at the start of the period: in heat mode since the evening.
+        _climate_state(midnight, "idle", 19.0, 21.0, state_since=heat_on),
+        # Only the room temperature changes: no new record.
+        _climate_state(
+            midnight + timedelta(hours=2), "idle", 19.0, 20.6, state_since=heat_on
+        ),
+        # The target goes up, then the valve opens: the state stays `heat`.
+        _climate_state(target_up, "idle", 23.0, 20.4, state_since=heat_on),
+        _climate_state(target_up, "heating", 23.0, 20.4, state_since=heat_on),
+        _climate_state(
+            target_up + timedelta(minutes=30),
+            "heating",
+            23.0,
+            21.9,
+            state_since=heat_on,
+        ),
+        _climate_state(reached, "idle", 23.0, 23.0, state_since=heat_on),
+    ]
+    mock_get_instance.return_value.async_add_executor_job = AsyncMock(
+        return_value={"climate.bedroom": states},
+    )
+
+    tool = EntityHistoryTool({}, hass)
+    result = await tool.async_call(
+        hass,
+        MagicMock(
+            tool_args={
+                "name": "Bedroom",
+                "domain": "climate",
+                "start_date_time": "2024-01-15 00:00",
+                "end_date_time": "2024-01-15 23:59",
+            }
+        ),
+        MagicMock(),
+    )
+
+    records = result.data["sampled_states"]
+    assert [r["attributes"] for r in records] == [
+        {"hvac_action": "idle", "temperature": 23.0, "current_temperature": 20.4},
+        {"hvac_action": "heating", "temperature": 23.0, "current_temperature": 20.4},
+        {"hvac_action": "idle", "temperature": 23.0, "current_temperature": 23.0},
+    ]
+    # Each record is timed by its own update, not by the last state change.
+    assert [r["last_updated"] for r in records] == [
+        _format_time(target_up),
+        _format_time(target_up),
+        _format_time(reached),
+    ]
+    assert all("last_changed" not in r for r in records)
+
+    stats = result.data["stats"]
+    assert stats["state_at_search_start"] == "heat"
+    assert stats["state_at_end"] == "heat"
+    assert stats["total_data_points"] == 4
+    assert stats["attributes_at_search_start"] == {
+        "hvac_action": "idle",
+        "temperature": 19.0,
+        "current_temperature": 21.0,
+    }
+    assert stats["attributes_at_end"] == {
+        "hvac_action": "idle",
+        "temperature": 23.0,
+        "current_temperature": 23.0,
+    }
+
+
+def test_process_entity_states_attributes_without_change() -> None:
+    """Test that measured values alone give no records, only start and end."""
+    start = datetime(2024, 1, 15, 0, 0, tzinfo=UTC)
+    states = [
+        _climate_state(start + timedelta(minutes=i), "idle", 20.0, 20.0 + i / 10)
+        for i in range(5)
+    ]
+
+    tool = EntityHistoryTool({}, MagicMock())
+    result = tool._process_entity_states(states, {}, CLIMATE_ATTRIBUTES)
+
+    assert "sampled_states" not in result
+    assert result["stats"]["total_data_points"] == 1
+    assert result["stats"]["attributes_at_search_start"]["current_temperature"] == 20.0
+    assert result["stats"]["attributes_at_end"]["current_temperature"] == 20.4
+
+
+def test_process_entity_states_without_attributes_unchanged() -> None:
+    """Test that the state-only path keeps its output format."""
+    start = datetime(2024, 1, 15, 0, 0, tzinfo=UTC)
+    states = _make_states(
+        "binary_sensor.window", 3, start, lambda i: "on" if i % 2 else "off"
+    )
+
+    tool = EntityHistoryTool({}, MagicMock())
+    result = tool._process_entity_states(states, {})
+
+    assert "attributes_at_search_start" not in result["stats"]
+    assert [r["state"] for r in result["sampled_states"]] == ["on", "off"]
+    assert all("last_changed" in r for r in result["sampled_states"])
+
+
+@pytest.mark.parametrize(
+    ("attributes", "item", "expected"),
+    [
+        # Light brightness is reported as a percentage.
+        (
+            HISTORY_ATTRIBUTES["light"],
+            State("light.desk", "on", {"brightness": 128, "color_mode": "brightness"}),
+            {"brightness_pct": 50},
+        ),
+        # Unset attributes are left out.
+        (
+            HISTORY_ATTRIBUTES["light"],
+            State("light.desk", "off", {"brightness": None}),
+            {},
+        ),
+        # Records may be plain dicts.
+        (
+            HISTORY_ATTRIBUTES["cover"],
+            {
+                "state": "open",
+                "attributes": {"current_position": 40, "device_class": "blind"},
+            },
+            {"current_position": 40},
+        ),
+        (
+            HISTORY_ATTRIBUTES["cover"],
+            {"state": "open", "last_changed": "2024-01-15T00:00:00+00:00"},
+            {},
+        ),
+    ],
+)
+def test_attribute_values(
+    attributes: tuple[str, ...],
+    item: State | dict,
+    expected: dict,
+) -> None:
+    """Test that only the listed attributes with a value are reported."""
+    assert _attribute_values(item, attributes) == expected
+
+
+def test_change_key() -> None:
+    """Test which differences between two records make a new record."""
+    now = datetime(2024, 1, 15, 0, 0, tzinfo=UTC)
+    base = _climate_state(now, "idle", 20.0, 20.0)
+
+    def key(item: State) -> tuple:
+        return _change_key(item, CLIMATE_ATTRIBUTES)
+
+    # Measured values and unlisted attributes do not count.
+    assert key(_climate_state(now, "idle", 20.0, 21.5)) == key(base)
+    # The state, hvac_action and the target do.
+    assert key(_climate_state(now, "idle", 20.0, 20.0, state="off")) != key(base)
+    assert key(_climate_state(now, "heating", 20.0, 20.0)) != key(base)
+    assert key(_climate_state(now, "idle", 21.0, 20.0)) != key(base)
+    # Without attributes only the state counts.
+    assert _change_key(base, None) == ("heat",)
+
+
+def test_deduplicate_consecutive_against_previous() -> None:
+    """Test that a record equal to the one before the period is dropped."""
+    now = datetime(2024, 1, 15, 0, 0, tzinfo=UTC)
+    previous = _climate_state(now, "idle", 20.0, 20.0)
+    states = [
+        _climate_state(now + timedelta(minutes=1), "idle", 20.0, 20.3),
+        _climate_state(now + timedelta(minutes=2), "heating", 20.0, 20.3),
+    ]
+
+    tool = EntityHistoryTool({}, MagicMock())
+    result = tool._deduplicate_consecutive(states, CLIMATE_ATTRIBUTES, previous)
+
+    assert result == [states[1]]

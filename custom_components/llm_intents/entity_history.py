@@ -52,6 +52,74 @@ def _state_value(item: State | dict[str, Any]) -> str:
     return item.state if isinstance(item, State) else item["state"]
 
 
+# For these domains the state alone does not say what happened: a thermostat
+# stays `heat` while it switches between heating and idle and while its target
+# changes, a light stays `on` while it is dimmed. Their history is read with
+# attributes, and each record reports the attributes listed here.
+HISTORY_ATTRIBUTES: dict[str, tuple[str, ...]] = {
+    "climate": (
+        "hvac_action",
+        "temperature",
+        "target_temp_low",
+        "target_temp_high",
+        "preset_mode",
+        "current_temperature",
+    ),
+    "water_heater": ("operation_mode", "temperature", "current_temperature"),
+    "humidifier": ("action", "mode", "humidity", "current_humidity"),
+    "cover": ("current_position", "current_tilt_position"),
+    "valve": ("current_position",),
+    "light": ("brightness",),
+    "fan": ("percentage", "preset_mode"),
+    "media_player": ("media_title", "media_artist", "source"),
+}
+
+# Measured values change on almost every update, and a moving cover reports
+# its position as it goes. They are reported with each record for context, but
+# a change in them alone does not make a new record.
+MEASUREMENT_ATTRIBUTES = frozenset(
+    {
+        "current_temperature",
+        "current_humidity",
+        "current_position",
+        "current_tilt_position",
+    }
+)
+
+
+def _attribute_values(
+    item: State | dict[str, Any],
+    attributes: tuple[str, ...],
+) -> dict[str, Any]:
+    """Return the listed attributes of a record that have a value."""
+    source = (
+        item.attributes if isinstance(item, State) else item.get("attributes") or {}
+    )
+    values = {name: source[name] for name in attributes if source.get(name) is not None}
+    # Lights report brightness as 0-255; the Assist tools use a percentage.
+    if isinstance(brightness := values.pop("brightness", None), int | float):
+        values["brightness_pct"] = round(brightness / 255 * 100)
+    return values
+
+
+def _change_key(
+    item: State | dict[str, Any],
+    attributes: tuple[str, ...] | None,
+) -> tuple[Any, ...]:
+    """Return what has to differ between two records for the second to count."""
+    if not attributes:
+        return (_state_value(item),)
+    values = _attribute_values(item, attributes)
+    return (
+        _state_value(item),
+        *(
+            (name, values[name])
+            for name in sorted(values)
+            if name not in MEASUREMENT_ATTRIBUTES
+        ),
+    )
+
+
 class EntityHistoryTool(BaseTool):
     """Tool for getting the significant change history of a device or entity."""
 
@@ -65,7 +133,9 @@ class EntityHistoryTool(BaseTool):
         "- If the user wants information for a particular time period, such as the morning, evening, or overnight, ensure that the start and end times encapsulate the entire duration.\n"
         "- If the user wants to know the last time something changed, ensure to use the current date and time as the search end time.\n"
         "- If the user wants to know when a person left or arrived home.\n"
-        "Example queries: `What time did the kitchen reach 25 degrees?` `When was the bedroom light turned off?` `What was the temperature outside at 8am this morning?`"
+        "For thermostats, covers, lights, fans, humidifiers, water heaters and media players, each record also lists key attributes, "
+        "such as `hvac_action` (whether a thermostat was actually heating or cooling) and the target temperature, and a change in them is a new record: use them to answer when heating started or stopped.\n"
+        "Example queries: `What time did the kitchen reach 25 degrees?` `When was the bedroom light turned off?` `What was the temperature outside at 8am this morning?` `Since when has the heating been on?`"
     )
     prompt_description = None
 
@@ -102,10 +172,22 @@ class EntityHistoryTool(BaseTool):
     )
 
     @staticmethod
-    def format_result(state: State | dict[str, Any]) -> dict[str, Any]:
+    def format_result(
+        state: State | dict[str, Any],
+        attributes: tuple[str, ...] | None = None,
+    ) -> dict[str, Any]:
         """Format a state record into an LLM-friendly dict with human-readable timestamps."""
         # as_dict() returns a ReadOnlyDict — copy to a mutable dict first.
         result = dict(state.as_dict() if isinstance(state, State) else state)
+
+        # Report only the attributes that matter for this domain.
+        if attributes:
+            result["attributes"] = _attribute_values(state, attributes)
+            # Such a record may be an attribute change while the state stayed
+            # the same: it happened at last_updated, and last_changed would
+            # give the time of an earlier state change instead.
+            if "last_updated" in result:
+                result.pop("last_changed", None)
 
         # Convert ISO timestamps to human-readable format for the LLM.
         for key in ["last_changed", "last_updated"]:
@@ -237,6 +319,12 @@ class EntityHistoryTool(BaseTool):
             start_time = _to_datetime(start_time)
             end_time = _to_datetime(end_time)
 
+            # Domains whose meaning lives in attributes need every update with
+            # its attributes: an attribute-only change is not a significant
+            # change for most of them, and minimal responses drop attributes.
+            attributes = HISTORY_ATTRIBUTES.get(entity.domain)
+            state_only = attributes is None
+
             with recorder.util.session_scope(hass=hass, read_only=True) as session:
                 result = await recorder.get_instance(hass).async_add_executor_job(
                     lambda: history.get_significant_states_with_session(
@@ -247,9 +335,9 @@ class EntityHistoryTool(BaseTool):
                         [entity_id],
                         None,
                         include_start_time_state=True,
-                        significant_changes_only=True,
-                        minimal_response=True,
-                        no_attributes=True,
+                        significant_changes_only=state_only,
+                        minimal_response=state_only,
+                        no_attributes=state_only,
                     )
                 )
 
@@ -257,7 +345,7 @@ class EntityHistoryTool(BaseTool):
             for sublist in result.values():
                 if not sublist:
                     continue
-                results = self._process_entity_states(sublist, results)
+                results = self._process_entity_states(sublist, results, attributes)
 
             return ToolResult(data=results)
         except Exception as e:
@@ -267,7 +355,10 @@ class EntityHistoryTool(BaseTool):
             )
 
     def _process_entity_states(
-        self, sublist: list, results: dict[str, Any]
+        self,
+        sublist: list,
+        results: dict[str, Any],
+        attributes: tuple[str, ...] | None = None,
     ) -> dict[str, Any]:
         """Process a single entity's state list into LLM-friendly format."""
         start_state = sublist[0]
@@ -275,13 +366,21 @@ class EntityHistoryTool(BaseTool):
         last_state = remaining[-1] if remaining else start_state
 
         filtered = self._filter_unavailable(remaining)
-        deduplicated = self._deduplicate_consecutive(filtered)
+        # With attributes, every update is read, so the first update usually
+        # repeats the start of the period: compare it with the start too.
+        deduplicated = self._deduplicate_consecutive(
+            filtered,
+            attributes,
+            previous=start_state if attributes else None,
+        )
 
         if not deduplicated:
-            return self._build_empty_result(start_state, last_state, results)
+            return self._build_empty_result(
+                start_state, last_state, results, attributes
+            )
 
         return self._build_result_with_stats(
-            start_state, deduplicated, last_state, results
+            start_state, deduplicated, last_state, results, attributes
         )
 
     def _filter_unavailable(self, states: list) -> list[State | dict[str, Any]]:
@@ -289,15 +388,25 @@ class EntityHistoryTool(BaseTool):
         return [s for s in states if _state_value(s) not in ("unavailable", "unknown")]
 
     def _deduplicate_consecutive(
-        self, states: list[State | dict[str, Any]]
+        self,
+        states: list[State | dict[str, Any]],
+        attributes: tuple[str, ...] | None = None,
+        previous: State | dict[str, Any] | None = None,
     ) -> list[State | dict[str, Any]]:
-        """Remove consecutive duplicate states — keep only the first of each run."""
-        if not states:
-            return []
-        deduplicated = [states[0]]
-        for s in states[1:]:
-            if _state_value(s) != _state_value(deduplicated[-1]):
+        """
+        Remove consecutive duplicates — keep only the first of each run.
+
+        A record is a duplicate when its state, and with `attributes` also
+        those attributes other than measured values, equal the record before
+        it. `previous` is the record before the first one, if there is one.
+        """
+        deduplicated: list[State | dict[str, Any]] = []
+        last_key = None if previous is None else _change_key(previous, attributes)
+        for s in states:
+            key = _change_key(s, attributes)
+            if key != last_key:
                 deduplicated.append(s)
+                last_key = key
         return deduplicated
 
     def _build_empty_result(
@@ -305,6 +414,7 @@ class EntityHistoryTool(BaseTool):
         start_state: State | dict[str, Any],
         last_state: State | dict[str, Any],
         results: dict[str, Any],
+        attributes: tuple[str, ...] | None = None,
     ) -> dict[str, Any]:
         """Return minimal result when no meaningful state changes exist."""
         results["stats"] = {
@@ -312,6 +422,7 @@ class EntityHistoryTool(BaseTool):
             "state_at_end": _state_value(last_state),
             "total_data_points": 1,
         }
+        self._add_attribute_stats(results["stats"], start_state, last_state, attributes)
         return results
 
     def _build_result_with_stats(
@@ -320,14 +431,29 @@ class EntityHistoryTool(BaseTool):
         filtered: list[State | dict[str, Any]],
         last_state: State | dict[str, Any],
         results: dict[str, Any],
+        attributes: tuple[str, ...] | None = None,
     ) -> dict[str, Any]:
         """Build result with summary stats and downsampled states."""
         stats = self._compute_stats(filtered)
         stats["state_at_search_start"] = _state_value(start_state)
         stats["state_at_end"] = _state_value(last_state)
         stats["total_data_points"] = len(filtered) + 1
+        self._add_attribute_stats(stats, start_state, last_state, attributes)
 
         sampled = self._downsample(filtered, MAX_HISTORY_RESULTS)
         results["stats"] = stats
-        results["sampled_states"] = [self.format_result(s) for s in sampled]
+        results["sampled_states"] = [self.format_result(s, attributes) for s in sampled]
         return results
+
+    @staticmethod
+    def _add_attribute_stats(
+        stats: dict[str, Any],
+        start_state: State | dict[str, Any],
+        last_state: State | dict[str, Any],
+        attributes: tuple[str, ...] | None,
+    ) -> None:
+        """Add the attributes at the start and the end of the period."""
+        if not attributes:
+            return
+        stats["attributes_at_search_start"] = _attribute_values(start_state, attributes)
+        stats["attributes_at_end"] = _attribute_values(last_state, attributes)
