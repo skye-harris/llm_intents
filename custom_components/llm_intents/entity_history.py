@@ -427,6 +427,12 @@ class EntityHistoryTool(BaseTool):
             "total_data_points": 1,
         }
         self._add_attribute_stats(results["stats"], start_state, last_state, attributes)
+        # Say it in words: without records, models tend to invent a time.
+        if _change_key(start_state, attributes) == _change_key(last_state, attributes):
+            results["note"] = (
+                "No change in this period: it was already in this state when "
+                "the period started and stayed so until its end."
+            )
         return results
 
     def _build_result_with_stats(

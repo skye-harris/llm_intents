@@ -936,6 +936,7 @@ def test_process_entity_states_attributes_without_change() -> None:
     result = tool._process_entity_states(states, {}, CLIMATE_ATTRIBUTES)
 
     assert "sampled_states" not in result
+    assert "note" in result
     assert result["stats"]["total_data_points"] == 1
     assert result["stats"]["attributes_at_search_start"]["current_temperature"] == 20.0
     assert result["stats"]["attributes_at_end"]["current_temperature"] == 20.4
@@ -1055,3 +1056,25 @@ def test_process_entity_states_ignores_unavailable_gap() -> None:
         "state_at_end": "off",
         "total_data_points": 1,
     }
+    assert result["note"].startswith("No change in this period")
+
+
+@pytest.mark.parametrize(
+    ("start_state", "last_state", "expect_note"),
+    [
+        # Same state from start to end: say there was no change.
+        (State("sensor.test", "off"), State("sensor.test", "off"), True),
+        # Became unavailable at the end: that is not "no change".
+        (State("sensor.test", "off"), State("sensor.test", "unavailable"), False),
+        (State("sensor.test", "22.5"), State("sensor.test", "23.0"), False),
+    ],
+)
+def test_build_empty_result_note(
+    start_state: State,
+    last_state: State,
+    expect_note: bool,
+) -> None:
+    """Test that a period without changes is described in words."""
+    tool = EntityHistoryTool({}, MagicMock())
+    result = tool._build_empty_result(start_state, last_state, {})
+    assert ("note" in result) is expect_note
