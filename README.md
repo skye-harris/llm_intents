@@ -2,7 +2,7 @@
 
 Additional tools for LLM-backed Assist for Home Assistant:
 
-* **Web Search** powered by your choice of _Brave_, _Tavily_, _Keenable_ or _SearXNG_
+* **Web Search** powered by your choice of _Brave_, _Tavily_, _Keenable_, _Firecrawl_ or _SearXNG_
 * **Location Search** powered by Google Places
 * **Routes & Travel Time** powered by Google Routes
 * **Wikipedia**
@@ -200,6 +200,29 @@ Uses the Keenable Search API to return titles, URLs and snippets. It works witho
 | Setting             | Required | Default | Description                                                         |
 |---------------------|----------|---------|---------------------------------------------------------------------|
 | `API Key`           | ❌        | —       | Keenable API key. Leave empty to use the keyless public endpoint    |
+| `Number of Results` | ✅        | `5`     | Number of results to provide to the LLM                             |
+
+---
+
+### 🔍 Firecrawl Web Search
+
+Uses [Firecrawl](https://firecrawl.dev) Search to return titles, URLs and descriptions. It works without an API key.
+
+##### Requirements
+
+* No API key is needed. A [Firecrawl API key](https://firecrawl.dev) is optional.
+* With a Firecrawl API key, the same key also reaches data providers through [Firecrawl Alexandria](https://alexandria.firecrawl.dev/benchmarks/local-businesses).
+
+#### Configuration Steps
+
+1. Select "Firecrawl" as the search provider during setup.
+2. Optionally enter a Firecrawl API key, and set the number of results to provide to the LLM.
+
+#### Options
+
+| Setting             | Required | Default | Description                                                         |
+|---------------------|----------|---------|---------------------------------------------------------------------|
+| `API Key`           | ❌        | None    | Firecrawl API key. Leave empty to search without a key              |
 | `Number of Results` | ✅        | `5`     | Number of results to provide to the LLM                             |
 
 ---

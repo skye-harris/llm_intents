@@ -42,6 +42,7 @@ CONF_SEARCH_PROVIDER_BRAVE_LLM = "Brave LLM Context"
 CONF_SEARCH_PROVIDER_TAVILY = "Tavily"
 CONF_SEARCH_PROVIDER_SEARXNG = "SearXNG"
 CONF_SEARCH_PROVIDER_KEENABLE = "Keenable"
+CONF_SEARCH_PROVIDER_FIRECRAWL = "Firecrawl"
 
 CONF_SEARCH_PROVIDERS = {
     "Brave": CONF_SEARCH_PROVIDER_BRAVE,
@@ -49,6 +50,7 @@ CONF_SEARCH_PROVIDERS = {
     "Tavily": CONF_SEARCH_PROVIDER_TAVILY,
     "SearXNG": CONF_SEARCH_PROVIDER_SEARXNG,
     "Keenable": CONF_SEARCH_PROVIDER_KEENABLE,
+    "Firecrawl": CONF_SEARCH_PROVIDER_FIRECRAWL,
 }
 
 # SearXNG-specific constants
@@ -59,6 +61,10 @@ CONF_SEARXNG_NUM_RESULTS = "searxng_num_results"
 # Keenable-specific constants
 
 CONF_KEENABLE_NUM_RESULTS = "keenable_num_results"
+
+# Firecrawl-specific constants
+
+CONF_FIRECRAWL_NUM_RESULTS = "firecrawl_num_results"
 
 # Tavily-specific constants
 
@@ -265,6 +271,7 @@ PROVIDER_BRAVE = "brave"
 PROVIDER_BRAVE_LLM = "brave_llm"
 PROVIDER_TAVILY = "tavily"
 PROVIDER_KEENABLE = "keenable"
+PROVIDER_FIRECRAWL = "firecrawl"
 
 # Form field keys for provider API keys
 
@@ -272,6 +279,7 @@ CONF_GOOGLE_API_KEY = "google_api_key"
 CONF_BRAVE_API_KEY = "brave_api_key"
 CONF_TAVILY_API_KEY = "tavily_api_key"
 CONF_KEENABLE_API_KEY = "keenable_api_key"
+CONF_FIRECRAWL_API_KEY = "firecrawl_api_key"
 
 # Brave-specific constants
 
@@ -441,6 +449,7 @@ SERVICE_DEFAULTS = {
     CONF_SEARXNG_URL: "",
     CONF_SEARXNG_NUM_RESULTS: 2,
     CONF_KEENABLE_NUM_RESULTS: 5,
+    CONF_FIRECRAWL_NUM_RESULTS: 5,
     CONF_TAVILY_NUM_RESULTS: 2,
     CONF_TAVILY_CHUNKS_PER_SOURCE: 1,
     CONF_TAVILY_SEARCH_DEPTH: "basic",

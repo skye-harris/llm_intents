@@ -89,6 +89,17 @@
           "keenable_api_key": "Leave empty to use the keyless public endpoint."
         }
       },
+      "firecrawl": {
+        "title": "Configure Firecrawl Web Search",
+        "description": "Firecrawl Search works without a key. A key is optional, and with a key it also reaches data providers through Firecrawl Alexandria.",
+        "data": {
+          "firecrawl_api_key": "API Key (optional)",
+          "firecrawl_num_results": "Number of Results"
+        },
+        "data_description": {
+          "firecrawl_api_key": "Leave empty to search without a key."
+        }
+      },
       "google_api_key": {
         "title": "Configure Google API Key",
         "description": "Enter your Google API key. This key is shared by Google Places and Google Routes.",
@@ -275,6 +286,17 @@
         },
         "data_description": {
           "keenable_api_key": "Leave empty to use the keyless public endpoint."
+        }
+      },
+      "firecrawl": {
+        "title": "Configure Firecrawl Web Search",
+        "description": "Firecrawl Search works without a key. A key is optional, and with a key it also reaches data providers through Firecrawl Alexandria.",
+        "data": {
+          "firecrawl_api_key": "API Key (optional)",
+          "firecrawl_num_results": "Number of Results"
+        },
+        "data_description": {
+          "firecrawl_api_key": "Leave empty to search without a key."
         }
       },
       "google_api_key": {
