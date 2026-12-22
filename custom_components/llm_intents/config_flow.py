@@ -27,6 +27,8 @@ from homeassistant.helpers.llm import LLMContext
 from homeassistant.helpers.selector import (
     EntitySelector,
     EntitySelectorConfig,
+    LanguageSelector,
+    LanguageSelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -103,6 +105,7 @@ from .const import (
     CONF_WEATHER_LOCAL_PLACE_RADIUS,
     CONF_WEATHER_TEMPERATURE_SENSOR,
     CONF_WIKIPEDIA_ENABLED,
+    CONF_WIKIPEDIA_LANGUAGE,
     CONF_WIKIPEDIA_NUM_RESULTS,
     CONF_YOUTUBE_ENABLED,
     DOMAIN,
@@ -112,6 +115,7 @@ from .const import (
     PROVIDER_TAVILY,
     SERVICE_DEFAULTS,
 )
+from .wikipedia import WIKIPEDIA_LANGUAGES, get_default_wikipedia_language
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -572,9 +576,15 @@ async def get_google_routes_schema(hass: HomeAssistant) -> vol.Schema:
 
 
 async def get_wikipedia_schema(hass: HomeAssistant) -> vol.Schema:
-    """Return the static schema for Wikipedia service configuration."""
+    """Return the schema for Wikipedia service configuration."""
     return vol.Schema(
         {
+            vol.Required(
+                CONF_WIKIPEDIA_LANGUAGE,
+                default=get_default_wikipedia_language(hass),
+            ): LanguageSelector(
+                LanguageSelectorConfig(languages=WIKIPEDIA_LANGUAGES),
+            ),
             vol.Required(
                 CONF_WIKIPEDIA_NUM_RESULTS,
                 default=SERVICE_DEFAULTS.get(CONF_WIKIPEDIA_NUM_RESULTS),

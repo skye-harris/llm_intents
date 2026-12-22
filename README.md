@@ -288,13 +288,15 @@ Looks up Wikipedia articles and returns summaries of the top results.
 #### Configuration Steps
 
 1. Select "Wikipedia" during setup.
-2. Configure number of article summaries to return (no API key required).
+2. Choose the language edition of Wikipedia to search.
+3. Configure number of article summaries to return (no API key required).
 
 ### Options
 
-| Setting             | Required | Default | Description                           |
-|---------------------|----------|---------|---------------------------------------|
-| `Number of Results` | ✅        | `1`     | Number of article summaries to return |
+| Setting              | Required | Default                 | Description                              |
+|----------------------|----------|-------------------------|------------------------------------------|
+| `Wikipedia Language` | ✅        | Home Assistant language | Language edition of Wikipedia to search  |
+| `Number of Results`  | ✅        | `1`                     | Number of article summaries to return    |
 
 ---
 
