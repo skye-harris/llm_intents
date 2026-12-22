@@ -364,6 +364,13 @@ CONF_YOUTUBE_ENABLED = "youtube_enabled"
 
 CONF_WIKIPEDIA_ENABLED = "wikipedia_enabled"
 CONF_WIKIPEDIA_NUM_RESULTS = "wikipedia_num_results"
+CONF_WIKIPEDIA_LANGUAGE = "wikipedia_language"
+
+# Home Assistant languages whose Wikipedia is served from a different subdomain.
+WIKIPEDIA_SUBDOMAINS = {
+    "gsw": "als",
+    "nb": "no",
+}
 
 # Weather constants
 

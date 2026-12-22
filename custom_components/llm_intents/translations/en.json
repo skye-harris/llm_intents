@@ -123,7 +123,11 @@
         "title": "Configure Wikipedia",
         "description": "Configure Wikipedia search settings.",
         "data": {
+          "wikipedia_language": "Wikipedia Language",
           "wikipedia_num_results": "Number of Results"
+        },
+        "data_description": {
+          "wikipedia_language": "Language edition of Wikipedia to search. Defaults to your Home Assistant language"
         }
       },
       "weather": {
@@ -311,7 +315,11 @@
         "title": "Configure Wikipedia",
         "description": "Configure Wikipedia search settings.",
         "data": {
+          "wikipedia_language": "Wikipedia Language",
           "wikipedia_num_results": "Number of Results"
+        },
+        "data_description": {
+          "wikipedia_language": "Language edition of Wikipedia to search. Defaults to your Home Assistant language"
         }
       },
       "weather": {
