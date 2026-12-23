@@ -94,7 +94,8 @@
         "description": "Enter your SpecStream API key and the number of results to provide to the LLM.",
         "data": {
           "specstream_api_key": "API Key",
-          "specstream_num_results": "Number of Results"
+          "specstream_num_results": "Number of Results",
+          "specstream_max_highlights": "Maximum Highlights Per Result"
         }
       },
       "google_api_key": {
@@ -290,7 +291,8 @@
         "description": "Enter your SpecStream API key and the number of results to provide to the LLM.",
         "data": {
           "specstream_api_key": "API Key",
-          "specstream_num_results": "Number of Results"
+          "specstream_num_results": "Number of Results",
+          "specstream_max_highlights": "Maximum Highlights Per Result"
         }
       },
       "google_api_key": {

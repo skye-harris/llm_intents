@@ -9,6 +9,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from .base_web_search import SearchWebTool
 from .const import (
     CONF_PROVIDER_API_KEYS,
+    CONF_SPECSTREAM_MAX_HIGHLIGHTS,
     CONF_SPECSTREAM_NUM_RESULTS,
     PROVIDER_SPECSTREAM,
 )
@@ -30,6 +31,9 @@ class SpecStreamSearchTool(SearchWebTool):
         provider_keys = self.config.get(CONF_PROVIDER_API_KEYS) or {}
         api_key = (provider_keys.get(PROVIDER_SPECSTREAM) or "").strip()
         num_results = int(self.config.get(CONF_SPECSTREAM_NUM_RESULTS, 5))
+        max_highlights = max(
+            1, min(4, int(self.config.get(CONF_SPECSTREAM_MAX_HIGHLIGHTS, 2)))
+        )
 
         if not api_key:
             error_msg = "SpecStream API key not configured"
@@ -65,11 +69,18 @@ class SpecStreamSearchTool(SearchWebTool):
             data = response_content.get("data") or {}
             results = []
             for source in (data.get("sources") or [])[0:num_results]:
-                highlights = source.get("highlights") or []
-                content = " ".join(str(text) for text in highlights if text)
-                content = await self.cleanup_text(
-                    content or source.get("snippet") or ""
-                )
+                raw_highlights = [
+                    str(text) for text in (source.get("highlights") or []) if text
+                ][:max_highlights]
+                cleaned_highlights = [
+                    cleaned
+                    for text in raw_highlights
+                    if (cleaned := await self.cleanup_text(text))
+                ]
+                if cleaned_highlights:
+                    content = "\n\n".join(cleaned_highlights)
+                else:
+                    content = await self.cleanup_text(source.get("snippet") or "")
                 results.append(
                     {
                         "title": source.get("title", ""),

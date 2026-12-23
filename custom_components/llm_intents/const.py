@@ -65,6 +65,7 @@ CONF_KEENABLE_NUM_RESULTS = "keenable_num_results"
 # SpecStream-specific constants
 
 CONF_SPECSTREAM_NUM_RESULTS = "specstream_num_results"
+CONF_SPECSTREAM_MAX_HIGHLIGHTS = "specstream_max_highlights"
 
 # Tavily-specific constants
 
@@ -450,6 +451,7 @@ SERVICE_DEFAULTS = {
     CONF_SEARXNG_NUM_RESULTS: 2,
     CONF_KEENABLE_NUM_RESULTS: 5,
     CONF_SPECSTREAM_NUM_RESULTS: 5,
+    CONF_SPECSTREAM_MAX_HIGHLIGHTS: 2,
     CONF_TAVILY_NUM_RESULTS: 2,
     CONF_TAVILY_CHUNKS_PER_SOURCE: 1,
     CONF_TAVILY_SEARCH_DEPTH: "basic",

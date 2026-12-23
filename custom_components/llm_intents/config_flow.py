@@ -89,6 +89,7 @@ from .const import (
     CONF_SEARXNG_NUM_RESULTS,
     CONF_SEARXNG_URL,
     CONF_SPECSTREAM_API_KEY,
+    CONF_SPECSTREAM_MAX_HIGHLIGHTS,
     CONF_SPECSTREAM_NUM_RESULTS,
     CONF_TAVILY_API_KEY,
     CONF_TAVILY_CHUNKS_PER_SOURCE,
@@ -419,6 +420,18 @@ async def get_specstream_schema(hass: HomeAssistant) -> vol.Schema:
                     step=1,
                     mode=NumberSelectorMode.SLIDER,
                     unit_of_measurement="Results",
+                ),
+            ),
+            vol.Required(
+                CONF_SPECSTREAM_MAX_HIGHLIGHTS,
+                default=SERVICE_DEFAULTS.get(CONF_SPECSTREAM_MAX_HIGHLIGHTS),
+            ): NumberSelector(
+                NumberSelectorConfig(
+                    min=1,
+                    max=4,
+                    step=1,
+                    mode=NumberSelectorMode.SLIDER,
+                    unit_of_measurement="Highlights",
                 ),
             ),
         },

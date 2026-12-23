@@ -7,6 +7,7 @@ from homeassistant.core import HomeAssistant
 
 from custom_components.llm_intents.const import (
     CONF_PROVIDER_API_KEYS,
+    CONF_SPECSTREAM_MAX_HIGHLIGHTS,
     CONF_SPECSTREAM_NUM_RESULTS,
     PROVIDER_SPECSTREAM,
 )
@@ -74,7 +75,7 @@ async def test_specstream_search_success(
     assert result == [
         {
             "title": "Test Result 1",
-            "content": "First passage. Second passage.",
+            "content": "First passage.\n\nSecond passage.",
             "url": "http://example.com/1",
         },
         {
@@ -173,3 +174,46 @@ async def test_specstream_search_http_error(
         await tool.async_search("test query")
 
     assert "secret body" not in str(err.value)
+
+
+async def test_specstream_search_caps_highlights(hass: HomeAssistant) -> None:
+    """Highlights are cleaned individually, separated, and capped to the configured limit."""
+    response = {
+        "data": {
+            "sources": [
+                {
+                    "title": "Many Highlights",
+                    "url": "http://example.com/many",
+                    "snippet": "Fallback snippet.",
+                    "highlights": [
+                        "One <b>bold</b>.",
+                        "Two   spaced.",
+                        "Three omitted.",
+                        "Four omitted.",
+                    ],
+                }
+            ]
+        }
+    }
+    tool = SpecStreamSearchTool(
+        {
+            CONF_SPECSTREAM_NUM_RESULTS: 5,
+            CONF_SPECSTREAM_MAX_HIGHLIGHTS: 2,
+            CONF_PROVIDER_API_KEYS: {PROVIDER_SPECSTREAM: "test_api_key"},
+        },
+        hass,
+    )
+    session = mock_session(status=200, data=response)
+    with patch(
+        "custom_components.llm_intents.specstream_search.async_get_clientsession",
+        return_value=session,
+    ):
+        result = await tool.async_search("test query")
+
+    assert result == [
+        {
+            "title": "Many Highlights",
+            "content": "One bold.\n\nTwo spaced.",
+            "url": "http://example.com/many",
+        }
+    ]
