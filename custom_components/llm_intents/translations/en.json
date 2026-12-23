@@ -89,6 +89,15 @@
           "keenable_api_key": "Leave empty to use the keyless public endpoint."
         }
       },
+      "specstream": {
+        "title": "Configure SpecStream Web Search",
+        "description": "Enter your SpecStream API key and the number of results to provide to the LLM.",
+        "data": {
+          "specstream_api_key": "API Key",
+          "specstream_num_results": "Number of Results",
+          "specstream_max_highlights": "Maximum Highlights Per Result"
+        }
+      },
       "google_api_key": {
         "title": "Configure Google API Key",
         "description": "Enter your Google API key. This key is shared by Google Places and Google Routes.",
@@ -275,6 +284,15 @@
         },
         "data_description": {
           "keenable_api_key": "Leave empty to use the keyless public endpoint."
+        }
+      },
+      "specstream": {
+        "title": "Configure SpecStream Web Search",
+        "description": "Enter your SpecStream API key and the number of results to provide to the LLM.",
+        "data": {
+          "specstream_api_key": "API Key",
+          "specstream_num_results": "Number of Results",
+          "specstream_max_highlights": "Maximum Highlights Per Result"
         }
       },
       "google_api_key": {

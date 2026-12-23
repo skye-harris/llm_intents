@@ -2,7 +2,7 @@
 
 Additional tools for LLM-backed Assist for Home Assistant:
 
-* **Web Search** powered by your choice of _Brave_, _Tavily_, _Keenable_ or _SearXNG_
+* **Web Search** powered by your choice of _Brave_, _Tavily_, _Keenable_, _SpecStream_ or _SearXNG_
 * **Location Search** powered by Google Places
 * **Routes & Travel Time** powered by Google Routes
 * **Wikipedia**
@@ -201,6 +201,30 @@ Uses the Keenable Search API to return titles, URLs and snippets. It works witho
 |---------------------|----------|---------|---------------------------------------------------------------------|
 | `API Key`           | ❌        | —       | Keenable API key. Leave empty to use the keyless public endpoint    |
 | `Number of Results` | ✅        | `5`     | Number of results to provide to the LLM                             |
+
+---
+
+### 🔍 SpecStream Web Search
+
+Uses the SpecStream web search API to return titles, URLs and the best passages read from each page, falling back to the page snippet.
+
+##### Requirements
+
+* Requires a [SpecStream API key](https://specstream.ai).
+    * New accounts get $2 of credit, no card required.
+    * Searches use the fast tier, which costs $1 per 1,000 searches.
+
+#### Configuration Steps
+
+1. Select "SpecStream" as the search provider during setup.
+2. Enter your [SpecStream API key](https://specstream.ai), and set the number of results to provide to the LLM.
+
+#### Options
+
+| Setting             | Required | Default | Description                             |
+|---------------------|----------|---------|-----------------------------------------|
+| `API Key`           | ✅        | —       | SpecStream API key                      |
+| `Number of Results` | ✅        | `5`     | Number of results to provide to the LLM |
 
 ---
 
