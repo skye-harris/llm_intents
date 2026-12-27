@@ -17,6 +17,10 @@ from custom_components.llm_intents import (
 )
 from custom_components.llm_intents.const import (
     CONF_GOOGLE_PLACES_API_KEY,
+    CONF_HOME_CONTROL_CUSTOM_PROMPT_ENABLED,
+    CONF_HOME_CONTROL_DEFAULT_PROMPT_TEMPLATE,
+    CONF_HOME_CONTROL_ENABLED,
+    CONF_HOME_CONTROL_PROMPT_TEMPLATE,
     CONF_PROVIDER_API_KEYS,
     PROVIDER_GOOGLE,
 )
@@ -94,34 +98,139 @@ class TestLlmIntentsIntegration:
         )
 
         # Track what gets updated
-        updated_data = {}
-        updated_options = {}
-        updated_version = None
+        updated_calls: list[dict[str, Any]] = []
 
         def mock_update_entry(entry_obj: ConfigEntry, **kwargs: Any) -> None:
-            nonlocal updated_data, updated_options, updated_version
-            updated_data = kwargs.get("data", {})
-            updated_options = kwargs.get("options", {})
-            updated_version = kwargs.get("version")
+            updated_calls.append(kwargs)
 
         hass.config_entries.async_update_entry = Mock(side_effect=mock_update_entry)
 
         result = await async_migrate_entry(hass, entry)
 
         assert result is True
-        assert updated_version == 3
-        assert CONF_PROVIDER_API_KEYS in updated_data
+        # Migration chains to the current version in a single call
+        assert [call["version"] for call in updated_calls] == [3, 4]
+
+        v3_update = updated_calls[0]
+        assert CONF_PROVIDER_API_KEYS in v3_update["data"]
         assert (
-            updated_data[CONF_PROVIDER_API_KEYS][PROVIDER_GOOGLE]
+            v3_update["data"][CONF_PROVIDER_API_KEYS][PROVIDER_GOOGLE]
             == "test_google_api_key"
         )
-        assert CONF_GOOGLE_PLACES_API_KEY not in updated_data
-        assert "other_config" in updated_data
-        assert updated_data["other_config"] == "value"
+        assert CONF_GOOGLE_PLACES_API_KEY not in v3_update["data"]
+        assert "other_config" in v3_update["data"]
+        assert v3_update["data"]["other_config"] == "value"
 
         # Verify that the migrated key can be accessed the new way
         # (simulating how tools would access it)
-        config_data = {**updated_data, **updated_options}
+        config_data = {**v3_update["data"], **v3_update["options"]}
         provider_keys = config_data.get(CONF_PROVIDER_API_KEYS) or {}
         api_key = provider_keys.get(PROVIDER_GOOGLE, "")
         assert api_key == "test_google_api_key"
+
+    async def test_async_migrate_entry_v3_to_v4_default_prompt_disables_toggle(
+        self, hass: HomeAssistant
+    ) -> None:
+        """Test that a stored prompt identical to the default disables the toggle."""
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            entry_id="test_entry",
+            version=3,
+            data={
+                CONF_HOME_CONTROL_ENABLED: True,
+                CONF_HOME_CONTROL_PROMPT_TEMPLATE: (
+                    CONF_HOME_CONTROL_DEFAULT_PROMPT_TEMPLATE
+                ),
+            },
+            options={},
+        )
+
+        updated_calls: list[dict[str, Any]] = []
+        hass.config_entries.async_update_entry = Mock(
+            side_effect=lambda _entry_obj, **kwargs: updated_calls.append(kwargs)
+        )
+
+        result = await async_migrate_entry(hass, entry)
+
+        assert result is True
+        assert len(updated_calls) == 1
+        assert updated_calls[0]["version"] == 4
+        assert (
+            updated_calls[0]["data"][CONF_HOME_CONTROL_CUSTOM_PROMPT_ENABLED] is False
+        )
+
+    async def test_async_migrate_entry_v3_to_v4_custom_prompt_enables_toggle(
+        self, hass: HomeAssistant
+    ) -> None:
+        """Test that a customized prompt enables the toggle."""
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            entry_id="test_entry",
+            version=3,
+            data={CONF_HOME_CONTROL_ENABLED: True},
+            options={CONF_HOME_CONTROL_PROMPT_TEMPLATE: "My custom prompt"},
+        )
+
+        updated_calls: list[dict[str, Any]] = []
+        hass.config_entries.async_update_entry = Mock(
+            side_effect=lambda _entry_obj, **kwargs: updated_calls.append(kwargs)
+        )
+
+        result = await async_migrate_entry(hass, entry)
+
+        assert result is True
+        assert len(updated_calls) == 1
+        assert updated_calls[0]["version"] == 4
+        assert updated_calls[0]["data"][CONF_HOME_CONTROL_CUSTOM_PROMPT_ENABLED] is True
+
+    async def test_async_migrate_entry_v3_to_v4_disabled_home_control_forces_toggle_off(
+        self, hass: HomeAssistant
+    ) -> None:
+        """Test that a customized prompt with Home Control disabled still sets the toggle to False."""
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            entry_id="test_entry",
+            version=3,
+            data={CONF_HOME_CONTROL_ENABLED: False},
+            options={CONF_HOME_CONTROL_PROMPT_TEMPLATE: "My custom prompt"},
+        )
+
+        updated_calls: list[dict[str, Any]] = []
+        hass.config_entries.async_update_entry = Mock(
+            side_effect=lambda _entry_obj, **kwargs: updated_calls.append(kwargs)
+        )
+
+        result = await async_migrate_entry(hass, entry)
+
+        assert result is True
+        assert len(updated_calls) == 1
+        assert updated_calls[0]["version"] == 4
+        assert (
+            updated_calls[0]["data"][CONF_HOME_CONTROL_CUSTOM_PROMPT_ENABLED] is False
+        )
+
+    async def test_async_migrate_entry_v3_to_v4_no_prompt_sets_toggle_off(
+        self, hass: HomeAssistant
+    ) -> None:
+        """Test that a missing prompt sets the toggle to False."""
+        entry = MockConfigEntry(
+            domain=DOMAIN,
+            entry_id="test_entry",
+            version=3,
+            data={CONF_HOME_CONTROL_ENABLED: True},
+            options={},
+        )
+
+        updated_calls: list[dict[str, Any]] = []
+        hass.config_entries.async_update_entry = Mock(
+            side_effect=lambda _entry_obj, **kwargs: updated_calls.append(kwargs)
+        )
+
+        result = await async_migrate_entry(hass, entry)
+
+        assert result is True
+        assert len(updated_calls) == 1
+        assert updated_calls[0]["version"] == 4
+        assert (
+            updated_calls[0]["data"][CONF_HOME_CONTROL_CUSTOM_PROMPT_ENABLED] is False
+        )

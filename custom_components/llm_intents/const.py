@@ -396,6 +396,7 @@ CONF_WEATHER_BOTH_UNITS = "weather_both_temperature_units"
 
 # Home Control constants
 CONF_HOME_CONTROL_ENABLED = "home_control_enabled"
+CONF_HOME_CONTROL_CUSTOM_PROMPT_ENABLED = "home_control_custom_prompt_enabled"
 CONF_HOME_CONTROL_PROMPT_TEMPLATE = "home_control_prompt"
 CONF_HOME_CONTROL_DISABLED_TOOLS = "home_control_disabled_tools"
 CONF_ENTITY_HISTORY_ENABLED = "entity_history_enabled"
@@ -484,9 +485,11 @@ SERVICE_DEFAULTS = {
     CONF_UNIT_CONVERTER_ENABLED: True,
     CONF_DATE_INFO_ENABLED: True,
     CONF_ENTITY_HISTORY_ENABLED: True,
+    CONF_HOME_CONTROL_CUSTOM_PROMPT_ENABLED: False,
 }
 
 # To satisfy ruff
 CONFIG_VERSION_1 = 1
 CONFIG_VERSION_2 = 2
 CONFIG_VERSION_3 = 3
+CONFIG_VERSION_4 = 4
