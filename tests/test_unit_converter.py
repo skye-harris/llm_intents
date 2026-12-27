@@ -7,6 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import llm
 from homeassistant.helpers.llm import ToolResult
 
+from custom_components.llm_intents.const import TOOL_DOMAIN_BASIC_UTILITIES
 from custom_components.llm_intents.unit_converter import (
     UnitConverterTool,
     UnitDomain,
@@ -19,7 +20,7 @@ from custom_components.llm_intents.unit_converter import (
 def unit_converter_tool(hass: HomeAssistant) -> UnitConverterTool:
     """Create UnitConverterTool instance."""
     config = {"unit_converter_enabled": True}
-    return UnitConverterTool(config, hass)
+    return UnitConverterTool(config, hass, TOOL_DOMAIN_BASIC_UTILITIES)
 
 
 @pytest.mark.parametrize(

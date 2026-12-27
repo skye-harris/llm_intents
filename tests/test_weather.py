@@ -22,7 +22,7 @@ from custom_components.llm_intents.config_flow import (
     NullableNumberSelector,
     get_weather_schema,
 )
-from custom_components.llm_intents.const import DOMAIN
+from custom_components.llm_intents.const import DOMAIN, TOOL_DOMAIN_WEATHER
 from custom_components.llm_intents.weather import (
     OPEN_METEO_GEOCODING_URL,
     ForecastRetrievalError,
@@ -41,7 +41,7 @@ from .utils import MockContext, mock_response
 @pytest.fixture
 def tool(hass: HomeAssistant) -> WeatherForecastTool:
     """Return an instance of the WeatherForecastTool."""
-    return WeatherForecastTool({}, hass)
+    return WeatherForecastTool({}, hass, TOOL_DOMAIN_WEATHER)
 
 
 @pytest.mark.parametrize(
@@ -684,6 +684,7 @@ async def test_async_call_daily_forecast(hass: HomeAssistant) -> None:
     tool = WeatherForecastTool(
         {"weather_daily_entity": "sensor.test_weather"},
         hass,
+        TOOL_DOMAIN_WEATHER,
     )
     tool_input = llm.ToolInput(
         tool_args={"range": "tomorrow"},
@@ -736,6 +737,7 @@ async def test_async_call_with_temperature_sensor(hass: HomeAssistant) -> None:
             "current_temperature_entity": "sensor.temperature",
         },
         hass,
+        TOOL_DOMAIN_WEATHER,
     )
 
     tool_input = llm.ToolInput(
@@ -792,6 +794,7 @@ async def test_async_call_no_forecast_available(hass: HomeAssistant) -> None:
     tool = WeatherForecastTool(
         {"weather_daily_entity": "sensor.test_weather"},
         hass,
+        TOOL_DOMAIN_WEATHER,
     )
     tool_input = llm.ToolInput(
         tool_args={"range": "week"},
@@ -826,6 +829,7 @@ async def test_async_call_error_handling(hass: HomeAssistant) -> None:
     tool = WeatherForecastTool(
         {"weather_daily_entity": "sensor.test_weather"},
         hass,
+        TOOL_DOMAIN_WEATHER,
     )
     tool_input = llm.ToolInput(
         tool_args={"range": "today"},
@@ -864,6 +868,7 @@ async def test_async_call_twice_daily_forecast(hass: HomeAssistant) -> None:
     tool = WeatherForecastTool(
         {"weather_daily_entity": "sensor.test_weather"},
         hass,
+        TOOL_DOMAIN_WEATHER,
     )
     tool_input = llm.ToolInput(
         tool_args={"range": "tomorrow"},
