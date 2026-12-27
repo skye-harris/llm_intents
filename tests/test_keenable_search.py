@@ -9,6 +9,7 @@ from custom_components.llm_intents.const import (
     CONF_KEENABLE_NUM_RESULTS,
     CONF_PROVIDER_API_KEYS,
     PROVIDER_KEENABLE,
+    TOOL_DOMAIN_SEARCH,
 )
 from custom_components.llm_intents.keenable_search import KeenableSearchTool
 
@@ -27,7 +28,7 @@ def config() -> dict:
 @pytest.fixture
 def tool(config: dict, hass: HomeAssistant) -> KeenableSearchTool:
     """Create a KeenableSearchTool instance."""
-    return KeenableSearchTool(config, hass)
+    return KeenableSearchTool(config, hass, TOOL_DOMAIN_SEARCH)
 
 
 @pytest.fixture
@@ -85,6 +86,7 @@ async def test_keenable_search_keyed(
             CONF_PROVIDER_API_KEYS: {PROVIDER_KEENABLE: "secret"},
         },
         hass,
+        TOOL_DOMAIN_SEARCH,
     )
     session = mock_session(status=200, data=success_response)
     with patch(

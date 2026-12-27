@@ -25,6 +25,7 @@ from .const import (
     CONF_HOME_CONTROL_DEFAULT_PROMPT_TEMPLATE,
     CONF_HOME_CONTROL_DISABLED_TOOLS,
     CONF_HOME_CONTROL_PROMPT_TEMPLATE,
+    TOOL_DOMAIN_HOME_CONTROL,
 )
 from .entity_history import EntityHistoryTool
 
@@ -57,7 +58,13 @@ class HomeControlAPI(AssistAPI):
         tools = [tool for tool in llm_tools.tools if tool.name not in disabled_tools]
 
         if self._get_config_data().get(CONF_ENTITY_HISTORY_ENABLED, True):
-            tools.append(EntityHistoryTool(self._get_config_data(), self.hass))
+            tools.append(
+                EntityHistoryTool(
+                    config=self._get_config_data(),
+                    hass=self.hass,
+                    tool_domain=TOOL_DOMAIN_HOME_CONTROL,
+                )
+            )
 
         return llm.APIInstance(
             api=self,

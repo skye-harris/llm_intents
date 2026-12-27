@@ -8,6 +8,7 @@ import pytest
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers.llm import ToolResult
 
+from custom_components.llm_intents.const import TOOL_DOMAIN_HOME_CONTROL
 from custom_components.llm_intents.entity_history import (
     MAX_HISTORY_RESULTS,
     EntityHistoryTool,
@@ -111,7 +112,7 @@ async def test_downsampling_behavior(
         return_value={entity_id: states},
     )
 
-    tool = EntityHistoryTool({}, hass)
+    tool = EntityHistoryTool({}, hass, TOOL_DOMAIN_HOME_CONTROL)
     result = await tool.async_call(
         hass,
         MagicMock(
@@ -200,7 +201,7 @@ async def test_early_return_no_sampled_states(
         return_value={entity_id: remaining_states},
     )
 
-    tool = EntityHistoryTool({}, hass)
+    tool = EntityHistoryTool({}, hass, TOOL_DOMAIN_HOME_CONTROL)
     result = await tool.async_call(
         hass,
         MagicMock(
@@ -273,7 +274,7 @@ async def test_type_handling(
         return_value={entity_id: data},
     )
 
-    tool = EntityHistoryTool({}, hass)
+    tool = EntityHistoryTool({}, hass, TOOL_DOMAIN_HOME_CONTROL)
     result = await tool.async_call(
         hass,
         MagicMock(
@@ -355,7 +356,7 @@ def test_filter_unavailable(
     expected_values: list[str],
 ) -> None:
     """Test _filter_unavailable strips unavailable/unknown records."""
-    tool = EntityHistoryTool({}, MagicMock())
+    tool = EntityHistoryTool({}, MagicMock(), TOOL_DOMAIN_HOME_CONTROL)
     result = tool._filter_unavailable(states)
     assert len(result) == expected_count
     for i, val in enumerate(expected_values):
@@ -381,7 +382,7 @@ def test_build_empty_result(
     last_value: str,
 ) -> None:
     """Test _build_empty_result returns minimal result with start and end state."""
-    tool = EntityHistoryTool({}, MagicMock())
+    tool = EntityHistoryTool({}, MagicMock(), TOOL_DOMAIN_HOME_CONTROL)
     results = {}
     result = tool._build_empty_result(start_state, last_state, results)
     assert "stats" in result
@@ -439,7 +440,7 @@ def test_build_result_with_stats(
     last_state_value: str,
 ) -> None:
     """Test _build_result_with_stats computes stats and downsamples."""
-    tool = EntityHistoryTool({}, MagicMock())
+    tool = EntityHistoryTool({}, MagicMock(), TOOL_DOMAIN_HOME_CONTROL)
     base_time = datetime(2024, 1, 15, 10, 0, 0, tzinfo=UTC)
     if numeric:
         filtered = [
@@ -545,7 +546,7 @@ def test_process_entity_states(
     expect_total: int,
 ) -> None:
     """Test _process_entity_states builds correct result."""
-    tool = EntityHistoryTool({}, MagicMock())
+    tool = EntityHistoryTool({}, MagicMock(), TOOL_DOMAIN_HOME_CONTROL)
     results = {}
     result = tool._process_entity_states(sublist, results)
     assert "stats" in result
@@ -564,13 +565,13 @@ def test_process_entity_states(
 
 def test_downsample_empty() -> None:
     """Test _downsample returns empty list for empty input."""
-    tool = EntityHistoryTool({}, MagicMock())
+    tool = EntityHistoryTool({}, MagicMock(), TOOL_DOMAIN_HOME_CONTROL)
     assert tool._downsample([], 10) == []
 
 
 def test_downsample_under_limit() -> None:
     """Test _downsample returns all states when under the limit."""
-    tool = EntityHistoryTool({}, MagicMock())
+    tool = EntityHistoryTool({}, MagicMock(), TOOL_DOMAIN_HOME_CONTROL)
     base_time = datetime(2024, 1, 15, 10, 0, 0, tzinfo=UTC)
     states = _make_states("sensor.test", 5, base_time, str)
     result = tool._downsample(states, 10)
@@ -579,7 +580,7 @@ def test_downsample_under_limit() -> None:
 
 def test_downsample_preserves_extremes() -> None:
     """Test _downsample keeps first, last, min, and max indices."""
-    tool = EntityHistoryTool({}, MagicMock())
+    tool = EntityHistoryTool({}, MagicMock(), TOOL_DOMAIN_HOME_CONTROL)
     base_time = datetime(2024, 1, 15, 10, 0, 0, tzinfo=UTC)
     values = [20.0] * 50 + [10.0] + [30.0] + [21.0] * 48
     states = _make_states(
@@ -615,7 +616,7 @@ async def test_async_call_ignores_non_exposed_entity(
         },
     }
 
-    tool = EntityHistoryTool({}, hass)
+    tool = EntityHistoryTool({}, hass, TOOL_DOMAIN_HOME_CONTROL)
     with patch(
         "custom_components.llm_intents.entity_history.async_get_exposed_entities",
         return_value=exposed_entities,
@@ -747,7 +748,7 @@ def test_deduplicate_consecutive(
     expected_values: list[str],
 ) -> None:
     """Test _deduplicate_consecutive removes consecutive duplicate states."""
-    tool = EntityHistoryTool({}, MagicMock())
+    tool = EntityHistoryTool({}, MagicMock(), TOOL_DOMAIN_HOME_CONTROL)
     result = tool._deduplicate_consecutive(states)
     assert len(result) == expected_count
     for i, val in enumerate(expected_values):

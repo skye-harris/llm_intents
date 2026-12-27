@@ -17,6 +17,7 @@ from custom_components.llm_intents.const import (
     CONF_PROVIDER_API_KEYS,
     DOMAIN,
     PROVIDER_GOOGLE,
+    TOOL_DOMAIN_SEARCH,
 )
 from custom_components.llm_intents.google_routes import (
     GetRouteTool,
@@ -103,7 +104,7 @@ def routes_hass(hass: HomeAssistant, config: dict) -> HomeAssistant:
 @pytest.fixture
 def tool(routes_hass: HomeAssistant, config: dict) -> GetRouteTool:
     """Construct the tool under test."""
-    return GetRouteTool(config, routes_hass)
+    return GetRouteTool(config, routes_hass, TOOL_DOMAIN_SEARCH)
 
 
 @pytest.fixture

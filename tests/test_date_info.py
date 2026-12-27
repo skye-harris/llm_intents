@@ -7,6 +7,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import llm
 from homeassistant.helpers.llm import ToolResult
 
+from custom_components.llm_intents.const import TOOL_DOMAIN_BASIC_UTILITIES
 from custom_components.llm_intents.date_info import DateInfoTool
 
 
@@ -14,7 +15,7 @@ from custom_components.llm_intents.date_info import DateInfoTool
 def date_info_tool(hass: HomeAssistant) -> DateInfoTool:
     """Create DateInfoTool instance."""
     config = {"date_info_enabled": True}
-    return DateInfoTool(config, hass)
+    return DateInfoTool(config, hass, TOOL_DOMAIN_BASIC_UTILITIES)
 
 
 @pytest.mark.parametrize(

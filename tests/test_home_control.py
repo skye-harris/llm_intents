@@ -16,6 +16,7 @@ from custom_components.llm_intents.const import (
     CONF_HOME_CONTROL_DISABLED_TOOLS,
     CONF_HOME_CONTROL_PROMPT_TEMPLATE,
     DOMAIN,
+    TOOL_DOMAIN_HOME_CONTROL,
 )
 from custom_components.llm_intents.home_control import HomeControlAPI
 
@@ -86,7 +87,7 @@ async def test_get_tools_filters_disabled_tools(
         assert len(result.tools) == 2
         names = [tool.name for tool in result.tools]
         assert "HassTurnOn" in names
-        assert "get_device_history_context" in names
+        assert f"{TOOL_DOMAIN_HOME_CONTROL}__get_device_history_context" in names
 
 
 async def test_get_tools_excludes_entity_history_when_disabled(
@@ -129,7 +130,7 @@ async def test_get_tools_excludes_entity_history_when_disabled(
         assert len(result.tools) == 1
         names = [tool.name for tool in result.tools]
         assert "HassTurnOn" in names
-        assert "get_device_history_context" not in names
+        assert f"{TOOL_DOMAIN_HOME_CONTROL}__get_device_history_context" not in names
 
 
 async def test_async_get_api_prompt_generates_correct_prompt(
