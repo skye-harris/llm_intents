@@ -7,7 +7,7 @@ import logging
 import types
 from typing import TYPE_CHECKING, Any
 
-from . import CONFIG_VERSION_3
+from . import CONFIG_VERSION_4
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 from zoneinfo import available_timezones
 
 import voluptuous as vol
-from homeassistant import config_entries
+from homeassistant import config_entries, data_entry_flow
 from homeassistant.components.intent import async_device_supports_timers
 from homeassistant.components.weather import WeatherEntityFeature
 from homeassistant.core import HomeAssistant, callback
@@ -70,6 +70,7 @@ from .const import (
     CONF_GOOGLE_ROUTES_ENABLED,
     CONF_GOOGLE_ROUTES_HOME_ADDRESS,
     CONF_GOOGLE_ROUTES_TRAVEL_MODES,
+    CONF_HOME_CONTROL_CUSTOM_PROMPT_ENABLED,
     CONF_HOME_CONTROL_DEFAULT_PROMPT_TEMPLATE,
     CONF_HOME_CONTROL_DISABLED_TOOLS,
     CONF_HOME_CONTROL_ENABLED,
@@ -787,8 +788,18 @@ async def get_home_control_schema(hass: HomeAssistant) -> vol.Schema:
                 default=SERVICE_DEFAULTS.get(CONF_ENTITY_HISTORY_ENABLED, True),
             ): bool,
             vol.Optional(
+                CONF_HOME_CONTROL_CUSTOM_PROMPT_ENABLED,
+                default=SERVICE_DEFAULTS.get(
+                    CONF_HOME_CONTROL_CUSTOM_PROMPT_ENABLED, False
+                ),
+            ): bool,
+            data_entry_flow.Optional(
                 CONF_HOME_CONTROL_PROMPT_TEMPLATE,
                 default=CONF_HOME_CONTROL_DEFAULT_PROMPT_TEMPLATE,
+                visible={
+                    "field": CONF_HOME_CONTROL_CUSTOM_PROMPT_ENABLED,
+                    "value": True,
+                },
             ): TemplateSelector(),
             vol.Required(CONF_HOME_CONTROL_DISABLED_TOOLS, default=[]): SelectSelector(
                 SelectSelectorConfig(
@@ -886,7 +897,7 @@ def get_next_step(
 class LlmIntentsConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Handle a config flow for the Tools for Assist integration."""
 
-    VERSION = CONFIG_VERSION_3
+    VERSION = CONFIG_VERSION_4
 
     def __init__(self) -> None:
         """Initialize the config flow."""
@@ -1430,6 +1441,11 @@ class LlmIntentsOptionsFlow(config_entries.OptionsFlowWithReload):
                 step_id=STEP_HOME_CONTROL,
                 data_schema=schema,
             )
+
+        if not user_input.get(CONF_HOME_CONTROL_CUSTOM_PROMPT_ENABLED, False):
+            # A hidden field is omitted from user_input, so clear any stale
+            # prompt value that would otherwise linger in the options.
+            self.config_data.pop(CONF_HOME_CONTROL_PROMPT_TEMPLATE, None)
 
         self.config_data.update(user_input)
         return self.async_create_entry(data=self.config_data)
