@@ -43,10 +43,10 @@ class GetRouteTool(BaseTool):
     description = (
         "Estimate travel distance and duration from a starting point to a "
         "destination, or work out when to leave to arrive on time. If the "
-        "user says where they are starting from (e.g. 'from work', 'from "
-        "the zoo'), pass that as `origin`; if they don't specify a starting "
-        "point, omit `origin` and the user's home address is used. Use it "
-        "for questions about how far, how long, or when to leave."
+        "user says where they are starting from (e.g. 'from the airport', "
+        "'from the zoo'), pass that as `origin`; if they don't specify a "
+        "starting point, omit `origin` and the user's home address is used. "
+        "Use it for questions about how far, how long, or when to leave."
     )
 
     prompt_description = (
@@ -95,7 +95,7 @@ class GetRouteTool(BaseTool):
                     description=(
                         "Starting point of the trip as the user described "
                         "it - an address, place name, or business name "
-                        "(e.g. 'work', 'the zoo', '123 Oak St'). Pass the "
+                        "(e.g. 'the airport', 'the zoo', '123 Oak St'). Pass the "
                         "user's wording verbatim. OMIT this parameter when "
                         "the user did not specify where they are starting "
                         "from; the user's home address is used automatically."
@@ -238,6 +238,11 @@ class GetRouteTool(BaseTool):
             return ToolResult(
                 data={"error": "Google API key not configured"}, error=True
             )
+        if not home_address:
+            return ToolResult(
+                data={"error": "Home address for Routes is not configured"},
+                error=True,
+            )
 
         destination_query = tool_input.tool_args["destination"]
         origin_query = (tool_input.tool_args.get("origin") or "").strip()
@@ -245,12 +250,6 @@ class GetRouteTool(BaseTool):
         departure_time = self._resolve_departure_time(
             tool_input.tool_args.get("departure_time"),
         )
-
-        if not origin_query and not home_address:
-            return ToolResult(
-                data={"error": "Home address for Routes is not configured"},
-                error=True,
-            )
 
         resolved = await self._resolve_destination_via_places(
             hass,

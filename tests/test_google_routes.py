@@ -331,35 +331,6 @@ async def test_origin_places_miss_falls_back_to_raw_origin(
     assert routes_body["origin"] == {"address": "123 Oak St"}
 
 
-async def test_origin_works_without_home_address_configured(
-    tool: GetRouteTool,
-    routes_hass: HomeAssistant,
-    config: dict,
-    cache_miss: Any,
-) -> None:
-    """An explicit origin works even when no home address is configured."""
-    config[CONF_GOOGLE_ROUTES_HOME_ADDRESS] = ""
-    session = _make_session(
-        {
-            PLACES_URL: {"status": 200, "data": _places_response()},
-            ROUTES_URL: {"status": 200, "data": _routes_response()},
-        },
-    )
-
-    with patch(
-        "custom_components.llm_intents.google_routes.async_get_clientsession",
-        return_value=session,
-    ):
-        result = await tool.async_call(
-            routes_hass,
-            _tool_input(destination="park", origin="work"),
-            Mock(),
-        )
-        assert isinstance(result, ToolResult)
-
-    assert result.data["result"]["origin"] == "work"
-
-
 async def test_omitted_origin_uses_home_address(
     tool: GetRouteTool,
     routes_hass: HomeAssistant,

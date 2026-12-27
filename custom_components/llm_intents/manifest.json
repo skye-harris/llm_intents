@@ -16,5 +16,5 @@
     "custom_components.llm_intents"
   ],
   "requirements": [],
-  "version": "1.15.0"
+  "version": "1.14.0"
 }
