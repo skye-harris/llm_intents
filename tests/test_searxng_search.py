@@ -9,6 +9,7 @@ from homeassistant.core import HomeAssistant
 from custom_components.llm_intents.const import (
     CONF_SEARXNG_NUM_RESULTS,
     CONF_SEARXNG_URL,
+    TOOL_DOMAIN_SEARCH,
 )
 from custom_components.llm_intents.searxng_search import SearXngSearchTool
 
@@ -27,7 +28,7 @@ def config() -> dict:
 @pytest.fixture
 def tool(config: dict, hass: HomeAssistant) -> SearXngSearchTool:
     """Create a SearXngSearchTool instance."""
-    return SearXngSearchTool(config, hass)
+    return SearXngSearchTool(config, hass, TOOL_DOMAIN_SEARCH)
 
 
 @pytest.fixture
@@ -121,7 +122,7 @@ async def test_searxng_search_request_failure(tool: SearXngSearchTool) -> None:
 async def test_searxng_search_missing_url() -> None:
     """Test that missing SearXNG URL raises RuntimeError."""
     empty_config: dict = {}
-    tool = SearXngSearchTool(empty_config, None)
+    tool = SearXngSearchTool(empty_config, None, TOOL_DOMAIN_SEARCH)
 
     with pytest.raises(
         RuntimeError,
@@ -158,6 +159,7 @@ async def test_searxng_search_orders_by_score(hass: HomeAssistant) -> None:
     tool = SearXngSearchTool(
         {CONF_SEARXNG_URL: "http://localhost:8080", CONF_SEARXNG_NUM_RESULTS: 2},
         hass,
+        TOOL_DOMAIN_SEARCH,
     )
     # SearXNG groups results with and without thumbnails into separate
     # blocks, so a high scoring result can appear late in the list.
