@@ -14,6 +14,14 @@ MEDIA_API_NAME = "Media Services"
 BASIC_UTILITIES_API_NAME = "Basic Utilities"
 HOME_CONTROL_API_NAME = "Home Control"
 
+# Tool domain prefixes, used to namespace tool names across the LLM APIs
+
+TOOL_DOMAIN_SEARCH = "search-services"
+TOOL_DOMAIN_WEATHER = "weather-forecast"
+TOOL_DOMAIN_MEDIA = "media-services"
+TOOL_DOMAIN_BASIC_UTILITIES = "basic-utilities"
+TOOL_DOMAIN_HOME_CONTROL = "home-control"
+
 SEARCH_SERVICES_PROMPT = "You may utilise the Search Services tools to lookup up-to-date information from the internet."
 
 WEATHER_SERVICES_PROMPT = """

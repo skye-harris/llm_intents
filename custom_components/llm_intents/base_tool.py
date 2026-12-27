@@ -22,6 +22,7 @@ class BaseTool(llm.Tool):
         self,
         config: dict,
         hass: HomeAssistant,
+        tool_domain: str,
         llm_context: llm.LLMContext | None = None,
     ) -> None:
         """Init our tool."""
@@ -29,3 +30,4 @@ class BaseTool(llm.Tool):
         self.config = config
         self.hass = hass
         self.llm_context = llm_context
+        self.name = f"{tool_domain}__{self.name}"
