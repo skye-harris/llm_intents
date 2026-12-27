@@ -215,20 +215,20 @@ def test_filter_forecast_by_day_multiple_matches() -> None:
 @pytest.mark.parametrize(
     ("input_hour", "expected_output"),
     [
-        (8, "9am"),
-        (14, "3pm"),
-        (0, "1am"),
-        (12, "1pm"),
-        (1, "2am"),
-        (13, "2pm"),
-        (23, "12am"),
+        (8, "8am"),
+        (14, "2pm"),
+        (0, "12am"),
+        (12, "12pm"),
+        (1, "1am"),
+        (13, "1pm"),
+        (23, "11pm"),
     ],
 )
 def test_format_time(
     input_hour: int,
     expected_output: str,
 ) -> None:
-    """Test formatting time - returns NEXT hour in local timezone."""
+    """Test formatting time - returns the hour in local 12-hour format."""
     # Mock datetime module to control timezone behavior
     with patch("custom_components.llm_intents.weather.datetime") as mock_dt:
         # Mock fromisoformat to return a mock datetime instance
