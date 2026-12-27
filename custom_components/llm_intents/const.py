@@ -14,6 +14,14 @@ MEDIA_API_NAME = "Media Services"
 BASIC_UTILITIES_API_NAME = "Basic Utilities"
 HOME_CONTROL_API_NAME = "Home Control"
 
+# Tool domain prefixes, used to namespace tool names across the LLM APIs
+
+TOOL_DOMAIN_SEARCH = "search-services"
+TOOL_DOMAIN_WEATHER = "weather-forecast"
+TOOL_DOMAIN_MEDIA = "media-services"
+TOOL_DOMAIN_BASIC_UTILITIES = "basic-utilities"
+TOOL_DOMAIN_HOME_CONTROL = "home-control"
+
 SEARCH_SERVICES_PROMPT = "You may utilise the Search Services tools to lookup up-to-date information from the internet."
 
 WEATHER_SERVICES_PROMPT = """
@@ -42,6 +50,7 @@ CONF_SEARCH_PROVIDER_BRAVE_LLM = "Brave LLM Context"
 CONF_SEARCH_PROVIDER_TAVILY = "Tavily"
 CONF_SEARCH_PROVIDER_SEARXNG = "SearXNG"
 CONF_SEARCH_PROVIDER_KEENABLE = "Keenable"
+CONF_SEARCH_PROVIDER_SPECSTREAM = "SpecStream"
 
 CONF_SEARCH_PROVIDERS = {
     "Brave": CONF_SEARCH_PROVIDER_BRAVE,
@@ -49,6 +58,7 @@ CONF_SEARCH_PROVIDERS = {
     "Tavily": CONF_SEARCH_PROVIDER_TAVILY,
     "SearXNG": CONF_SEARCH_PROVIDER_SEARXNG,
     "Keenable": CONF_SEARCH_PROVIDER_KEENABLE,
+    "SpecStream": CONF_SEARCH_PROVIDER_SPECSTREAM,
 }
 
 # SearXNG-specific constants
@@ -59,6 +69,11 @@ CONF_SEARXNG_NUM_RESULTS = "searxng_num_results"
 # Keenable-specific constants
 
 CONF_KEENABLE_NUM_RESULTS = "keenable_num_results"
+
+# SpecStream-specific constants
+
+CONF_SPECSTREAM_NUM_RESULTS = "specstream_num_results"
+CONF_SPECSTREAM_MAX_HIGHLIGHTS = "specstream_max_highlights"
 
 # Tavily-specific constants
 
@@ -265,6 +280,7 @@ PROVIDER_BRAVE = "brave"
 PROVIDER_BRAVE_LLM = "brave_llm"
 PROVIDER_TAVILY = "tavily"
 PROVIDER_KEENABLE = "keenable"
+PROVIDER_SPECSTREAM = "specstream"
 
 # Form field keys for provider API keys
 
@@ -272,6 +288,7 @@ CONF_GOOGLE_API_KEY = "google_api_key"
 CONF_BRAVE_API_KEY = "brave_api_key"
 CONF_TAVILY_API_KEY = "tavily_api_key"
 CONF_KEENABLE_API_KEY = "keenable_api_key"
+CONF_SPECSTREAM_API_KEY = "specstream_api_key"
 
 # Brave-specific constants
 
@@ -441,6 +458,8 @@ SERVICE_DEFAULTS = {
     CONF_SEARXNG_URL: "",
     CONF_SEARXNG_NUM_RESULTS: 2,
     CONF_KEENABLE_NUM_RESULTS: 5,
+    CONF_SPECSTREAM_NUM_RESULTS: 5,
+    CONF_SPECSTREAM_MAX_HIGHLIGHTS: 2,
     CONF_TAVILY_NUM_RESULTS: 2,
     CONF_TAVILY_CHUNKS_PER_SOURCE: 1,
     CONF_TAVILY_SEARCH_DEPTH: "basic",

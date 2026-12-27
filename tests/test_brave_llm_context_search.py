@@ -21,6 +21,7 @@ from custom_components.llm_intents.const import (
     CONF_PROVIDER_API_KEYS,
     PROVIDER_BRAVE,
     PROVIDER_BRAVE_LLM,
+    TOOL_DOMAIN_SEARCH,
 )
 
 from .utils import mock_session
@@ -49,7 +50,7 @@ def config() -> dict:
 @pytest.fixture
 def tool(config: dict, hass: HomeAssistant) -> BraveLlmContextSearchTool:
     """Create a BraveLlmContextSearchTool instance."""
-    return BraveLlmContextSearchTool(config, hass)
+    return BraveLlmContextSearchTool(config, hass, TOOL_DOMAIN_SEARCH)
 
 
 @pytest.fixture
@@ -264,7 +265,7 @@ async def test_brave_llm_context_search_missing_api_key(
     config = {
         CONF_BRAVE_NUM_RESULTS: 2,
     }
-    tool = BraveLlmContextSearchTool(config, hass)
+    tool = BraveLlmContextSearchTool(config, hass, TOOL_DOMAIN_SEARCH)
 
     with pytest.raises(
         RuntimeError,
@@ -292,7 +293,7 @@ async def test_brave_llm_context_search_no_optional_location_headers(
         CONF_BRAVE_MAX_TOKENS_PER_URL: 512,
         CONF_BRAVE_CONTEXT_THRESHOLD_MODE: "balanced",
     }
-    tool = BraveLlmContextSearchTool(config, hass)
+    tool = BraveLlmContextSearchTool(config, hass, TOOL_DOMAIN_SEARCH)
 
     response = {
         "grounding": {

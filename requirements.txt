@@ -2,15 +2,18 @@ flake8
 flake8-docstrings
 pytest
 pytest-cov
-pytest-homeassistant==2026.12.2
+pytest-homeassistant>=2026.12.2
 pytest-asyncio
 pytest-freezer
 pytest-tornasync
 pytest-trio
 pre-commit
-homeassistant>=2026.11.0
+homeassistant>=2026.12.2
+# pytest-homeassistant 2026.12.2 patches habluetooth.util.recover_adapter,
+# which was renamed in habluetooth 10; comes in transitively via
+# homeassistant -> home-assistant-bluetooth -> habluetooth (>=4.0)
+habluetooth<10
 aiohttp
 ruff
 voluptuous
 pre-commit
-wikipedia-api>=0.16.0
