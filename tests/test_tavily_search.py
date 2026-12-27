@@ -18,6 +18,7 @@ from custom_components.llm_intents.const import (
     CONF_TAVILY_NUM_RESULTS,
     CONF_TAVILY_SEARCH_DEPTH,
     PROVIDER_TAVILY,
+    TOOL_DOMAIN_SEARCH,
 )
 from custom_components.llm_intents.tavily_search import (
     TAVILY_SEARCH_URL,
@@ -50,7 +51,7 @@ def config() -> dict:
 @pytest.fixture
 def tool(config: dict, hass: HomeAssistant) -> TavilySearchTool:
     """Create a TavilySearchTool instance."""
-    return TavilySearchTool(config, hass)
+    return TavilySearchTool(config, hass, TOOL_DOMAIN_SEARCH)
 
 
 @pytest.fixture
@@ -270,7 +271,7 @@ async def test_tavily_search_depth_passthrough(
             CONF_TAVILY_NUM_RESULTS: 2,
             CONF_TAVILY_SEARCH_DEPTH: depth,
         }
-        tool = TavilySearchTool(config, hass)
+        tool = TavilySearchTool(config, hass, TOOL_DOMAIN_SEARCH)
         session = mock_session(status=200, data=success_response)
 
         with patch(TAVILY_SESSION_PATCH, return_value=session):
@@ -303,7 +304,7 @@ async def test_tavily_search_raw_content_is_used(
         CONF_TAVILY_NUM_RESULTS: 1,
         CONF_TAVILY_INCLUDE_RAW_CONTENT: True,
     }
-    tool = TavilySearchTool(config, hass)
+    tool = TavilySearchTool(config, hass, TOOL_DOMAIN_SEARCH)
     response = {
         "results": [
             {
@@ -333,7 +334,7 @@ async def test_tavily_search_caps_the_raw_content_when_configured(
         CONF_TAVILY_INCLUDE_RAW_CONTENT: True,
         CONF_TAVILY_MAX_CHARS_PER_RESULT: 100,
     }
-    tool = TavilySearchTool(config, hass)
+    tool = TavilySearchTool(config, hass, TOOL_DOMAIN_SEARCH)
     response = {
         "results": [
             {
@@ -362,7 +363,7 @@ async def test_tavily_search_caps_the_snippet_when_configured(
         CONF_TAVILY_NUM_RESULTS: 1,
         CONF_TAVILY_MAX_CHARS_PER_RESULT: 10,
     }
-    tool = TavilySearchTool(config, hass)
+    tool = TavilySearchTool(config, hass, TOOL_DOMAIN_SEARCH)
     response = {"results": [{"title": "Snippet", "content": "a much longer snippet"}]}
 
     with patch(
@@ -384,7 +385,7 @@ async def test_tavily_search_caps_the_answer_when_configured(
         CONF_TAVILY_INCLUDE_ANSWER: True,
         CONF_TAVILY_MAX_CHARS_PER_RESULT: 50,
     }
-    tool = TavilySearchTool(config, hass)
+    tool = TavilySearchTool(config, hass, TOOL_DOMAIN_SEARCH)
     response = {"answer": "y" * 300, "results": []}
 
     with patch(
@@ -407,7 +408,7 @@ async def test_tavily_search_caps_the_cleaned_text(
         CONF_TAVILY_INCLUDE_RAW_CONTENT: True,
         CONF_TAVILY_MAX_CHARS_PER_RESULT: 20,
     }
-    tool = TavilySearchTool(config, hass)
+    tool = TavilySearchTool(config, hass, TOOL_DOMAIN_SEARCH)
     response = {
         "results": [
             {
@@ -437,7 +438,7 @@ async def test_tavily_search_leaves_content_uncapped_at_zero(
         CONF_TAVILY_INCLUDE_RAW_CONTENT: True,
         CONF_TAVILY_MAX_CHARS_PER_RESULT: 0,
     }
-    tool = TavilySearchTool(config, hass)
+    tool = TavilySearchTool(config, hass, TOOL_DOMAIN_SEARCH)
     response = {
         "results": [
             {
@@ -471,7 +472,7 @@ async def test_tavily_search_raw_content_is_normalized(
         CONF_TAVILY_NUM_RESULTS: 1,
         CONF_TAVILY_INCLUDE_RAW_CONTENT: True,
     }
-    tool = TavilySearchTool(config, hass)
+    tool = TavilySearchTool(config, hass, TOOL_DOMAIN_SEARCH)
     response = {
         "results": [
             {
@@ -500,7 +501,7 @@ async def test_tavily_search_raw_content_falls_back_to_snippet(
         CONF_TAVILY_NUM_RESULTS: 1,
         CONF_TAVILY_INCLUDE_RAW_CONTENT: True,
     }
-    tool = TavilySearchTool(config, hass)
+    tool = TavilySearchTool(config, hass, TOOL_DOMAIN_SEARCH)
     response = {
         "results": [{"title": "No Raw", "content": "snippet only", "raw_content": None}]
     }
@@ -692,7 +693,7 @@ async def test_tavily_search_returns_nothing_when_there_are_no_results(
 
 async def test_tavily_search_missing_api_key(hass: HomeAssistant) -> None:
     """Test that a missing Tavily API key raises RuntimeError."""
-    tool = TavilySearchTool({CONF_TAVILY_NUM_RESULTS: 2}, hass)
+    tool = TavilySearchTool({CONF_TAVILY_NUM_RESULTS: 2}, hass, TOOL_DOMAIN_SEARCH)
 
     with pytest.raises(
         RuntimeError,
@@ -727,7 +728,7 @@ async def test_tavily_search_includes_answer_when_enabled(
         CONF_TAVILY_SEARCH_DEPTH: "basic",
         CONF_TAVILY_INCLUDE_ANSWER: True,
     }
-    tool = TavilySearchTool(config, hass)
+    tool = TavilySearchTool(config, hass, TOOL_DOMAIN_SEARCH)
     response = {
         "answer": "A generated answer",
         "results": [{"title": "Test Result", "content": "Test content"}],
