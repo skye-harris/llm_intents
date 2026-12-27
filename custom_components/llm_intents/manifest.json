@@ -14,6 +14,7 @@
   "loggers": [
     "custom_components.llm_intents"
   ],
+  "categories": ["ai_voice"],
   "requirements": [],
   "version": "1.14.0"
 }

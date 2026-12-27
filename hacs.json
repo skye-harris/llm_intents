@@ -2,7 +2,6 @@
   "name": "Tools for Assist",
   "hide_default_branch": false,
   "homeassistant": "2026.10.0",
-  "categories": ["ai_voice"],
   "hacs": "2.0.5",
   "render_readme": true,
   "zip_release": true,
