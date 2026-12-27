@@ -221,10 +221,11 @@ Uses the SpecStream web search API to return titles, URLs and the best passages 
 
 #### Options
 
-| Setting             | Required | Default | Description                             |
-|---------------------|----------|---------|-----------------------------------------|
-| `API Key`           | ✅        | —       | SpecStream API key                      |
-| `Number of Results` | ✅        | `5`     | Number of results to provide to the LLM |
+| Setting                         | Required | Default | Description                                                       |
+|---------------------------------|----------|---------|-------------------------------------------------------------------|
+| `API Key`                       | ✅       | —       | SpecStream API key                                                |
+| `Number of Results`             | ✅       | `5`     | Number of results to provide to the LLM                           |
+| `Maximum Highlights Per Result` | ✅       | `2`     | Maximum number of highlight snippets to provide per search result |
 
 ---
 
