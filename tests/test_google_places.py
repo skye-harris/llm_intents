@@ -19,6 +19,7 @@ from custom_components.llm_intents.const import (
     CONF_PROVIDER_API_KEYS,
     DOMAIN,
     PROVIDER_GOOGLE,
+    TOOL_DOMAIN_SEARCH,
 )
 from custom_components.llm_intents.google_places import FindPlacesTool
 
@@ -81,7 +82,7 @@ def places_hass(hass: HomeAssistant, config: dict) -> HomeAssistant:
 @pytest.fixture
 def tool(places_hass: HomeAssistant, config: dict) -> FindPlacesTool:
     """Construct the tool under test."""
-    return FindPlacesTool(config, places_hass)
+    return FindPlacesTool(config, places_hass, TOOL_DOMAIN_SEARCH)
 
 
 @pytest.fixture

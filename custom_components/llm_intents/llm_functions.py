@@ -1,14 +1,13 @@
 """LLM function implementations for search services."""
 
 import logging
-import types
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import llm
-from homeassistant.helpers.llm import selector_serializer
 
 from . import CONF_SEARCH_PROVIDER, CONF_SEARCH_PROVIDER_BRAVE
+from .base_api import BaseAPI
 from .brave_llm_context_search import BraveLlmContextSearchTool
 from .brave_web_search import BraveSearchTool
 from .calculator import CalculatorTool
@@ -28,11 +27,14 @@ from .const import (
     CONF_WEATHER_ENABLED,
     CONF_WIKIPEDIA_ENABLED,
     CONF_YOUTUBE_ENABLED,
-    DOMAIN,
     MEDIA_API_NAME,
     MEDIA_SERVICES_PROMPT,
     SEARCH_API_NAME,
     SEARCH_SERVICES_PROMPT,
+    TOOL_DOMAIN_BASIC_UTILITIES,
+    TOOL_DOMAIN_MEDIA,
+    TOOL_DOMAIN_SEARCH,
+    TOOL_DOMAIN_WEATHER,
     WEATHER_API_NAME,
     WEATHER_SERVICES_PROMPT,
 )
@@ -94,84 +96,19 @@ BASIC_UTILITIES_CONF_ENABLED_MAP = [
 ]
 
 
-class BaseAPI(llm.API):
-    """Base class for API implementations."""
-
-    _TOOLS_CONF_MAP = None
-    _API_PROMPT = ""
-
-    def __init__(
-        self,
-        hass: HomeAssistant,
-        config: dict,
-        name: str,
-        id: str | None = None,  # noqa: A002
-    ) -> None:
-        """Initialize the API."""
-        super().__init__(hass=hass, id=id or name.lower().replace(" ", "_"), name=name)
-        self.config = config
-
-    def get_enabled_tools(self, llm_context: llm.LLMContext | None = None) -> list:
-        """Get all enabled tools for this service."""
-        config_data = self.config
-        tools = []
-
-        for key, tool_class in self._TOOLS_CONF_MAP or []:
-            tool_enabled = False
-
-            if isinstance(key, str):
-                tool_enabled = config_data.get(key)
-
-            elif isinstance(key, types.FunctionType):
-                tool_enabled = key(config_data)
-
-            if tool_enabled:
-                tool_instance = tool_class(config_data, self.hass, llm_context)
-                tools = [*tools, tool_instance]
-
-        return tools
-
-    async def async_get_api_instance(
-        self,
-        llm_context: llm.LLMContext,
-    ) -> llm.APIInstance:
-        """Get API instance."""
-        tools = self.get_enabled_tools(llm_context)
-
-        prompt = []
-        if tools:
-            tool_prompts = "\n".join(
-                tool.prompt_description for tool in tools if tool.prompt_description
-            )
-
-            prompt = [self._API_PROMPT]
-            if tool_prompts:
-                prompt.append(tool_prompts)
-
-        return llm.APIInstance(
-            api=self,
-            api_prompt="\n\n".join(prompt),
-            llm_context=llm_context,
-            tools=tools,
-            custom_serializer=selector_serializer,
-        )
-
-
 class SearchAPI(BaseAPI):
     """Search API for LLM integration."""
 
     _TOOLS_CONF_MAP = SEARCH_CONF_ENABLED_MAP
+    _TOOL_DOMAIN = TOOL_DOMAIN_SEARCH
     _API_PROMPT = SEARCH_SERVICES_PROMPT
-
-    def __init__(self, hass: HomeAssistant, config: dict, name: str) -> None:
-        """Initialise the API."""
-        super().__init__(hass=hass, config=config, name=name, id=DOMAIN)
 
 
 class WeatherAPI(BaseAPI):
     """Weather forecast API for LLM integration."""
 
     _TOOLS_CONF_MAP = WEATHER_CONF_ENABLED_MAP
+    _TOOL_DOMAIN = TOOL_DOMAIN_WEATHER
     _API_PROMPT = WEATHER_SERVICES_PROMPT
 
 
@@ -179,6 +116,7 @@ class MediaAPI(BaseAPI):
     """Media services API for LLM integration."""
 
     _TOOLS_CONF_MAP = MEDIA_CONF_ENABLED_MAP
+    _TOOL_DOMAIN = TOOL_DOMAIN_MEDIA
     _API_PROMPT = MEDIA_SERVICES_PROMPT
 
 
@@ -186,6 +124,7 @@ class BasicUtilitiesAPI(BaseAPI):
     """Basic Utilities API for LLM integration."""
 
     _TOOLS_CONF_MAP = BASIC_UTILITIES_CONF_ENABLED_MAP
+    _TOOL_DOMAIN = TOOL_DOMAIN_BASIC_UTILITIES
     _API_PROMPT = BASIC_UTILITIES_SERVICES_PROMPT
 
 

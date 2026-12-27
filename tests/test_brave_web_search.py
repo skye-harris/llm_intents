@@ -16,6 +16,7 @@ from custom_components.llm_intents.const import (
     CONF_BRAVE_TIMEZONE,
     CONF_PROVIDER_API_KEYS,
     PROVIDER_BRAVE,
+    TOOL_DOMAIN_SEARCH,
 )
 
 from .utils import mock_session
@@ -40,7 +41,7 @@ def config() -> dict:
 @pytest.fixture
 def tool(config: dict, hass: HomeAssistant) -> BraveSearchTool:
     """Create a BraveSearchTool instance."""
-    return BraveSearchTool(config, hass)
+    return BraveSearchTool(config, hass, TOOL_DOMAIN_SEARCH)
 
 
 @pytest.fixture
@@ -147,7 +148,7 @@ async def test_brave_search_missing_api_key(hass: HomeAssistant) -> None:
     config = {
         CONF_BRAVE_NUM_RESULTS: 2,
     }
-    tool = BraveSearchTool(config, hass)
+    tool = BraveSearchTool(config, hass, TOOL_DOMAIN_SEARCH)
 
     with pytest.raises(
         RuntimeError,
@@ -201,7 +202,7 @@ async def test_brave_search_no_optional_location_headers(hass: HomeAssistant) ->
         CONF_BRAVE_COUNTRY_CODE: None,
         CONF_BRAVE_POST_CODE: "",
     }
-    tool = BraveSearchTool(config, hass)
+    tool = BraveSearchTool(config, hass, TOOL_DOMAIN_SEARCH)
 
     response = {
         "web": {
