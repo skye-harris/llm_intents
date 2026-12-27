@@ -2,6 +2,7 @@
   "domain": "llm_intents",
   "name": "Tools for Assist",
   "after_dependencies": ["intent", "llm", "recorder"],
+  "categories": ["ai_voice"],
   "codeowners": [
     "@skye-harris"
   ],
@@ -14,7 +15,6 @@
   "loggers": [
     "custom_components.llm_intents"
   ],
-  "categories": ["ai_voice"],
   "requirements": [],
   "version": "1.14.0"
 }
