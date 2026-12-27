@@ -10,6 +10,7 @@ from custom_components.llm_intents.const import (
     CONF_SPECSTREAM_MAX_HIGHLIGHTS,
     CONF_SPECSTREAM_NUM_RESULTS,
     PROVIDER_SPECSTREAM,
+    TOOL_DOMAIN_SEARCH,
 )
 from custom_components.llm_intents.specstream_search import SpecStreamSearchTool
 
@@ -28,7 +29,9 @@ def config() -> dict:
 @pytest.fixture
 def tool(config: dict, hass: HomeAssistant) -> SpecStreamSearchTool:
     """Create a SpecStreamSearchTool instance."""
-    return SpecStreamSearchTool(config, hass)
+    return SpecStreamSearchTool(
+        config=config, hass=hass, tool_domain=TOOL_DOMAIN_SEARCH
+    )
 
 
 @pytest.fixture
@@ -111,6 +114,7 @@ async def test_specstream_search_limits_results(
             CONF_PROVIDER_API_KEYS: {PROVIDER_SPECSTREAM: "test_api_key"},
         },
         hass,
+        tool_domain=TOOL_DOMAIN_SEARCH,
     )
     session = mock_session(status=200, data=success_response)
     with patch(
@@ -139,7 +143,9 @@ async def test_specstream_search_no_results(tool: SpecStreamSearchTool) -> None:
 async def test_specstream_search_missing_api_key(hass: HomeAssistant) -> None:
     """A missing key raises before any request is made."""
     tool = SpecStreamSearchTool(
-        {CONF_SPECSTREAM_NUM_RESULTS: 5, CONF_PROVIDER_API_KEYS: {}}, hass
+        {CONF_SPECSTREAM_NUM_RESULTS: 5, CONF_PROVIDER_API_KEYS: {}},
+        hass,
+        tool_domain=TOOL_DOMAIN_SEARCH,
     )
     session = mock_session(status=200, data={})
     with (
@@ -202,6 +208,7 @@ async def test_specstream_search_caps_highlights(hass: HomeAssistant) -> None:
             CONF_PROVIDER_API_KEYS: {PROVIDER_SPECSTREAM: "test_api_key"},
         },
         hass,
+        tool_domain=TOOL_DOMAIN_SEARCH,
     )
     session = mock_session(status=200, data=response)
     with patch(
