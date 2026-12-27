@@ -4,8 +4,11 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.generated.languages import DEFAULT_LANGUAGE
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import intent
+
+from .const import WIKIPEDIA_LANGUAGES
 
 
 class EntityNotFoundError(HomeAssistantError):
@@ -52,3 +55,9 @@ def find_entity_by_name(
                 return state
 
     raise EntityNotFoundError
+
+
+def get_default_wikipedia_language(hass: HomeAssistant) -> str:
+    """Return the Wikipedia language matching the Home Assistant language."""
+    language = (hass.config.language or "").split("-")[0]
+    return language if language in WIKIPEDIA_LANGUAGES else DEFAULT_LANGUAGE

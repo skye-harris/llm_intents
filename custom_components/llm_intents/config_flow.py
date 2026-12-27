@@ -120,8 +120,9 @@ from .const import (
     PROVIDER_SPECSTREAM,
     PROVIDER_TAVILY,
     SERVICE_DEFAULTS,
+    WIKIPEDIA_LANGUAGES,
 )
-from .wikipedia import WIKIPEDIA_LANGUAGES, get_default_wikipedia_language
+from .utils import get_default_wikipedia_language
 
 _LOGGER = logging.getLogger(__name__)
 

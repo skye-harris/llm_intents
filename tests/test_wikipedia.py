@@ -11,11 +11,10 @@ from custom_components.llm_intents.cache import InMemoryCache
 from custom_components.llm_intents.const import (
     CONF_WIKIPEDIA_LANGUAGE,
     CONF_WIKIPEDIA_NUM_RESULTS,
+    TOOL_DOMAIN_SEARCH,
 )
-from custom_components.llm_intents.wikipedia import (
-    SearchWikipediaTool,
-    get_default_wikipedia_language,
-)
+from custom_components.llm_intents.utils import get_default_wikipedia_language
+from custom_components.llm_intents.wikipedia import SearchWikipediaTool
 
 from .utils import mock_session
 
@@ -36,7 +35,9 @@ def clear_cache() -> Generator[None]:
 
 async def search(hass: HomeAssistant, config: dict) -> tuple[llm.ToolResult, AsyncMock]:
     """Run a search and return its result and the session it used."""
-    tool = SearchWikipediaTool({CONF_WIKIPEDIA_NUM_RESULTS: 1, **config}, hass)
+    tool = SearchWikipediaTool(
+        {CONF_WIKIPEDIA_NUM_RESULTS: 1, **config}, hass, TOOL_DOMAIN_SEARCH
+    )
     session = mock_session(status=200, data=RESPONSE)
 
     with patch(

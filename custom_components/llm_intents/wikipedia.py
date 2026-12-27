@@ -7,7 +7,6 @@ from http import HTTPStatus
 
 import voluptuous as vol
 from homeassistant.core import HomeAssistant
-from homeassistant.generated.languages import DEFAULT_LANGUAGE, LANGUAGES
 from homeassistant.helpers import llm
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.llm import ToolResult
@@ -19,6 +18,7 @@ from .const import (
     CONF_WIKIPEDIA_NUM_RESULTS,
     WIKIPEDIA_SUBDOMAINS,
 )
+from .utils import get_default_wikipedia_language
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -29,15 +29,6 @@ _LOGGER = logging.getLogger(__name__)
 WIKIPEDIA_HEADERS = {
     "User-Agent": "HomeAssistant-llm_intents/1.0 (https://github.com/skye-harris/llm_intents)"
 }
-
-# Regional variants such as "pt-BR" share the Wikipedia of their base language.
-WIKIPEDIA_LANGUAGES = sorted({language.split("-")[0] for language in LANGUAGES})
-
-
-def get_default_wikipedia_language(hass: HomeAssistant) -> str:
-    """Return the Wikipedia language matching the Home Assistant language."""
-    language = (hass.config.language or "").split("-")[0]
-    return language if language in WIKIPEDIA_LANGUAGES else DEFAULT_LANGUAGE
 
 
 class SearchWikipediaTool(BaseTool):
