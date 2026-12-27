@@ -397,8 +397,7 @@ class WeatherForecastTool(BaseTool):
     def _format_time(iso_str: str) -> str:
         """Format our time nicely for the LLM."""
         dt = datetime.fromisoformat(iso_str).astimezone()
-        next_hour = dt + timedelta(hours=1)
-        return next_hour.strftime("%-I%p").lower()
+        return dt.strftime("%-I%p").lower()
 
     @staticmethod
     def _format_date(iso_str: str) -> str:

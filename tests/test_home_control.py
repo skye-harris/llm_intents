@@ -12,10 +12,12 @@ from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.llm_intents.const import (
     CONF_ENTITY_HISTORY_ENABLED,
+    CONF_HOME_CONTROL_CUSTOM_PROMPT_ENABLED,
     CONF_HOME_CONTROL_DEFAULT_PROMPT_TEMPLATE,
     CONF_HOME_CONTROL_DISABLED_TOOLS,
     CONF_HOME_CONTROL_PROMPT_TEMPLATE,
     DOMAIN,
+    TOOL_DOMAIN_HOME_CONTROL,
 )
 from custom_components.llm_intents.home_control import HomeControlAPI
 
@@ -86,7 +88,7 @@ async def test_get_tools_filters_disabled_tools(
         assert len(result.tools) == 2
         names = [tool.name for tool in result.tools]
         assert "HassTurnOn" in names
-        assert "get_device_history_context" in names
+        assert f"{TOOL_DOMAIN_HOME_CONTROL}__get_device_history_context" in names
 
 
 async def test_get_tools_excludes_entity_history_when_disabled(
@@ -129,7 +131,97 @@ async def test_get_tools_excludes_entity_history_when_disabled(
         assert len(result.tools) == 1
         names = [tool.name for tool in result.tools]
         assert "HassTurnOn" in names
-        assert "get_device_history_context" not in names
+        assert f"{TOOL_DOMAIN_HOME_CONTROL}__get_device_history_context" not in names
+
+
+async def test_api_prompt_uses_upstream_prompt_when_custom_prompt_disabled(
+    hass: HomeAssistant,
+    mock_llm_context_no_device: llm.LLMContext,
+    config_entry: MockConfigEntry,
+) -> None:
+    """Test that the upstream prompt is used when the custom prompt toggle is off."""
+    hass.data.setdefault(DOMAIN, {})["config"] = {}
+    config_entry.add_to_hass(hass)
+
+    mock_tool_hass_turn_on = MagicMock()
+    mock_tool_hass_turn_on.name = "HassTurnOn"
+
+    mock_llm_tools = MagicMock()
+    mock_llm_tools.tools = [mock_tool_hass_turn_on]
+    mock_llm_tools.prompt = "upstream assist prompt"
+
+    with (
+        patch(
+            "custom_components.llm_intents.home_control.async_get_tools",
+            AsyncMock(return_value=mock_llm_tools),
+        ),
+        patch.object(HomeControlAPI, "_async_get_api_prompt") as mock_prompt,
+    ):
+        api = HomeControlAPI(hass, config_entry.options)
+        result = await api.async_get_api_instance(mock_llm_context_no_device)
+
+        assert result.api_prompt == "upstream assist prompt"
+        mock_prompt.assert_not_called()
+
+
+async def test_api_prompt_uses_empty_string_when_upstream_prompt_is_none(
+    hass: HomeAssistant,
+    mock_llm_context_no_device: llm.LLMContext,
+    config_entry: MockConfigEntry,
+) -> None:
+    """Test that an empty prompt is used when upstream provides no prompt."""
+    hass.data.setdefault(DOMAIN, {})["config"] = {}
+    config_entry.add_to_hass(hass)
+
+    mock_llm_tools = MagicMock()
+    mock_llm_tools.tools = []
+    mock_llm_tools.prompt = None
+
+    with patch(
+        "custom_components.llm_intents.home_control.async_get_tools",
+        AsyncMock(return_value=mock_llm_tools),
+    ):
+        api = HomeControlAPI(hass, config_entry.options)
+        result = await api.async_get_api_instance(mock_llm_context_no_device)
+
+        assert result.api_prompt == ""
+
+
+async def test_api_prompt_uses_template_when_custom_prompt_enabled(
+    hass: HomeAssistant,
+    mock_llm_context_no_device: llm.LLMContext,
+) -> None:
+    """Test that the custom template is rendered when the toggle is on."""
+    hass.data.setdefault(DOMAIN, {})["config"] = {}
+    enabled_entry = MockConfigEntry(
+        domain=DOMAIN,
+        entry_id="test_home_control_entry_custom_prompt",
+        data={"some_config": "value"},
+        options={
+            CONF_HOME_CONTROL_CUSTOM_PROMPT_ENABLED: True,
+            CONF_HOME_CONTROL_PROMPT_TEMPLATE: "custom prompt template",
+            CONF_HOME_CONTROL_DISABLED_TOOLS: [],
+        },
+    )
+    enabled_entry.add_to_hass(hass)
+
+    mock_llm_tools = MagicMock()
+    mock_llm_tools.tools = []
+    mock_llm_tools.prompt = "upstream assist prompt"
+
+    with (
+        patch(
+            "custom_components.llm_intents.home_control.async_get_tools",
+            AsyncMock(return_value=mock_llm_tools),
+        ),
+        patch.object(
+            HomeControlAPI, "_async_get_api_prompt", return_value="rendered template"
+        ),
+    ):
+        api = HomeControlAPI(hass, enabled_entry.options)
+        result = await api.async_get_api_instance(mock_llm_context_no_device)
+
+        assert result.api_prompt == "rendered template"
 
 
 async def test_async_get_api_prompt_generates_correct_prompt(

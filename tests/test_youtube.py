@@ -12,6 +12,7 @@ from custom_components.llm_intents.const import (
     CONF_PROVIDER_API_KEYS,
     DOMAIN,
     PROVIDER_GOOGLE,
+    TOOL_DOMAIN_SEARCH,
 )
 from custom_components.llm_intents.youtube import SearchYouTubeTool
 
@@ -58,7 +59,7 @@ def youtube_hass(hass: HomeAssistant, config: dict) -> HomeAssistant:
 @pytest.fixture
 def tool(youtube_hass: HomeAssistant, config: dict) -> SearchYouTubeTool:
     """Construct the tool under test."""
-    return SearchYouTubeTool(config, youtube_hass)
+    return SearchYouTubeTool(config, youtube_hass, TOOL_DOMAIN_SEARCH)
 
 
 @pytest.fixture

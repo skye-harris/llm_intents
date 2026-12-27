@@ -66,11 +66,14 @@ class GetRouteTool(BaseTool):
         self,
         config: dict,
         hass: HomeAssistant,
+        tool_domain: str,
         llm_context: llm.LLMContext | None = None,
     ) -> None:
         """Initialize the tool."""
         # Inject the default travel mode into the description
-        super().__init__(config, hass, llm_context)
+        super().__init__(
+            config=config, hass=hass, tool_domain=tool_domain, llm_context=llm_context
+        )
         default_mode = self._get_default_travel_mode()
         self.parameters = vol.Schema(
             {

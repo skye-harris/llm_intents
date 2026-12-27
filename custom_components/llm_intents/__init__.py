@@ -3,6 +3,10 @@
 from .const import (
     CONF_BRAVE_ENABLED,
     CONF_GOOGLE_PLACES_API_KEY,
+    CONF_HOME_CONTROL_CUSTOM_PROMPT_ENABLED,
+    CONF_HOME_CONTROL_DEFAULT_PROMPT_TEMPLATE,
+    CONF_HOME_CONTROL_ENABLED,
+    CONF_HOME_CONTROL_PROMPT_TEMPLATE,
     CONF_HOURLY_WEATHER_ENTITY,
     CONF_PROVIDER_API_KEYS,
     CONF_SEARCH_PROVIDER,
@@ -10,6 +14,7 @@ from .const import (
     CONFIG_VERSION_1,
     CONFIG_VERSION_2,
     CONFIG_VERSION_3,
+    CONFIG_VERSION_4,
     DOMAIN,
     PROVIDER_GOOGLE,
 )
@@ -112,6 +117,31 @@ async def async_migrate_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.config_entries.async_update_entry(
             entry,
             version=CONFIG_VERSION_3,
+            data=entry_data,
+            options=entry_options,
+        )
+        current_version = CONFIG_VERSION_3
+
+    if current_version == CONFIG_VERSION_3:
+        # Migrate the home control prompt to the custom prompt toggle. The
+        # toggle is only enabled when Home Control is active and the stored
+        # prompt differs from the built-in default template; otherwise it is
+        # set to False so the upstream Assist prompt is used instead.
+        merged = {**entry_data, **entry_options}
+        stored_prompt = merged.get(CONF_HOME_CONTROL_PROMPT_TEMPLATE)
+
+        if (
+            not merged.get(CONF_HOME_CONTROL_ENABLED, False)
+            or stored_prompt is None
+            or stored_prompt == CONF_HOME_CONTROL_DEFAULT_PROMPT_TEMPLATE
+        ):
+            entry_data[CONF_HOME_CONTROL_CUSTOM_PROMPT_ENABLED] = False
+        else:
+            entry_data[CONF_HOME_CONTROL_CUSTOM_PROMPT_ENABLED] = True
+
+        hass.config_entries.async_update_entry(
+            entry,
+            version=CONFIG_VERSION_4,
             data=entry_data,
             options=entry_options,
         )

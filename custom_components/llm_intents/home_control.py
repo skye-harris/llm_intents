@@ -22,9 +22,11 @@ from homeassistant.helpers import (
 
 from .const import (
     CONF_ENTITY_HISTORY_ENABLED,
+    CONF_HOME_CONTROL_CUSTOM_PROMPT_ENABLED,
     CONF_HOME_CONTROL_DEFAULT_PROMPT_TEMPLATE,
     CONF_HOME_CONTROL_DISABLED_TOOLS,
     CONF_HOME_CONTROL_PROMPT_TEMPLATE,
+    TOOL_DOMAIN_HOME_CONTROL,
 )
 from .entity_history import EntityHistoryTool
 
@@ -57,11 +59,24 @@ class HomeControlAPI(AssistAPI):
         tools = [tool for tool in llm_tools.tools if tool.name not in disabled_tools]
 
         if self._get_config_data().get(CONF_ENTITY_HISTORY_ENABLED, True):
-            tools.append(EntityHistoryTool(self._get_config_data(), self.hass))
+            tools.append(
+                EntityHistoryTool(
+                    config=self._get_config_data(),
+                    hass=self.hass,
+                    tool_domain=TOOL_DOMAIN_HOME_CONTROL,
+                )
+            )
+
+        if self._get_config_data().get(CONF_HOME_CONTROL_CUSTOM_PROMPT_ENABLED, False):
+            api_prompt = self._async_get_api_prompt(llm_context)
+        else:
+            # Use the prompt contributed by upstream integrations, matching the
+            # default Assist API behaviour.
+            api_prompt = llm_tools.prompt or ""
 
         return llm.APIInstance(
             api=self,
-            api_prompt=self._async_get_api_prompt(llm_context),
+            api_prompt=api_prompt,
             llm_context=llm_context,
             tools=tools,
             custom_serializer=llm.selector_serializer,

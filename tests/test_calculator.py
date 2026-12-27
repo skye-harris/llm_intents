@@ -8,13 +8,14 @@ from homeassistant.helpers import llm
 from homeassistant.helpers.llm import ToolResult
 
 from custom_components.llm_intents.calculator import CalculatorTool, _safe_eval
+from custom_components.llm_intents.const import TOOL_DOMAIN_BASIC_UTILITIES
 
 
 @pytest.fixture
 def calculator_tool(hass: HomeAssistant) -> CalculatorTool:
     """Create CalculatorTool instance."""
     config = {"calculator_enabled": True}
-    return CalculatorTool(config, hass)
+    return CalculatorTool(config, hass, TOOL_DOMAIN_BASIC_UTILITIES)
 
 
 @pytest.mark.parametrize(

@@ -11,6 +11,7 @@ from homeassistant.helpers.device_registry import DeviceRegistry
 from homeassistant.helpers.entity_registry import EntityRegistry
 from homeassistant.helpers.llm import ToolResult
 
+from custom_components.llm_intents.const import TOOL_DOMAIN_MEDIA
 from custom_components.llm_intents.play_media import (
     MediaPlayerInfo,
     PlayVideoTool,
@@ -365,7 +366,7 @@ def test_play_video_uses_llm_context_assistant(hass: HomeAssistant) -> None:
         "custom_components.llm_intents.play_media.get_video_capable_media_players",
         return_value=[],
     ) as get_players:
-        PlayVideoTool({}, hass, _llm_context("custom_assistant"))
+        PlayVideoTool({}, hass, TOOL_DOMAIN_MEDIA, _llm_context("custom_assistant"))
 
     get_players.assert_called_once_with(hass=hass, assistant="custom_assistant")
 
@@ -533,7 +534,7 @@ async def test_async_call(
             return_value=mp_info_players,
         ),
     ):
-        tool = PlayVideoTool({}, hass, _llm_context())
+        tool = PlayVideoTool({}, hass, TOOL_DOMAIN_MEDIA, _llm_context())
         result = await tool.async_call(hass, _tool_input(**tool_args), _llm_context())
         assert isinstance(result, ToolResult)
 
