@@ -2,7 +2,7 @@
 
 Additional tools for LLM-backed Assist for Home Assistant:
 
-* **Web Search** powered by your choice of _Brave_, _Tavily_, _Keenable_, _SpecStream_ or _SearXNG_
+* **Web Search** powered by your choice of _Brave_, _Tavily_, _Keenable_, _SpecStream_, _SearchApi_ or _SearXNG_
 * **Location Search** powered by Google Places
 * **Routes & Travel Time** powered by Google Routes
 * **Wikipedia**
@@ -226,6 +226,29 @@ Uses the SpecStream web search API to return titles, URLs and the best passages 
 | `API Key`                       | ✅       | —       | SpecStream API key                                                |
 | `Number of Results`             | ✅       | `5`     | Number of results to provide to the LLM                           |
 | `Maximum Highlights Per Result` | ✅       | `2`     | Maximum number of highlight snippets to provide per search result |
+
+---
+
+### 🔍 SearchApi Web Search
+
+Uses the [SearchApi Google Search API](https://www.searchapi.io/docs/google) to return titles, URLs, snippets and dates from Google results.
+
+##### Requirements
+
+* Requires a [SearchApi API key](https://www.searchapi.io).
+
+#### Configuration Steps
+
+1. Select "SearchApi" as the search provider during setup.
+2. Enter your [SearchApi API key](https://www.searchapi.io), and set the number of results to provide to the LLM.
+
+#### Options
+
+| Setting             | Required | Default | Description                                                                                  |
+|---------------------|----------|---------|----------------------------------------------------------------------------------------------|
+| `API Key`           | ✅        | —       | SearchApi API key                                                                            |
+| `Number of Results` | ✅        | `5`     | Number of results to provide to the LLM. A search returns one page, so it can be fewer       |
+| `Country`           | ❌        | —       | Country to search Google from, chosen from a list                                            |
 
 ---
 
@@ -507,6 +530,7 @@ I would like to thank the following people for their contributions.
   <td align="center"><a href="https://github.com/Nick2253"><img src="https://avatars.githubusercontent.com/u/926554?v=4" width="64" height="64" style="border-radius:50%"></a><br><sub><b><a href="https://github.com/Nick2253">Nick2253</a></b></sub></td>
   <td align="center"><a href="https://github.com/KGKallasmaa"><img src="https://avatars.githubusercontent.com/u/29797627?v=4" width="64" height="64" style="border-radius:50%"></a><br><sub><b><a href="https://github.com/KGKallasmaa">KGKallasmaa</a></b></sub></td>
   <td align="center"><a href="https://github.com/TheOriginal92"><img src="https://avatars.githubusercontent.com/u/36191265?v=4" width="64" height="64" style="border-radius:50%"></a><br><sub><b><a href="https://github.com/TheOriginal92">TheOriginal92</a></b></sub></td>
+  <td align="center"><a href="https://github.com/gabsferreira"><img src="https://avatars.githubusercontent.com/u/810549?v=4" width="64" height="64" style="border-radius:50%"></a><br><sub><b><a href="https://github.com/gabsferreira">gabsferreira</a></b></sub></td>
 </tr>
 </table>
 
