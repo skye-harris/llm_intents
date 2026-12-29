@@ -98,6 +98,15 @@
           "specstream_max_highlights": "Maximum Highlights Per Result"
         }
       },
+      "searchapi": {
+        "title": "Configure SearchApi Web Search",
+        "description": "Enter your SearchApi API key and the number of results to provide to the LLM.",
+        "data": {
+          "searchapi_api_key": "API Key",
+          "searchapi_num_results": "Number of Results",
+          "searchapi_country_code": "Country (optional)"
+        }
+      },
       "google_api_key": {
         "title": "Configure Google API Key",
         "description": "Enter your Google API key. This key is shared by Google Places and Google Routes.",
@@ -295,6 +304,15 @@
           "specstream_api_key": "API Key",
           "specstream_num_results": "Number of Results",
           "specstream_max_highlights": "Maximum Highlights Per Result"
+        }
+      },
+      "searchapi": {
+        "title": "Configure SearchApi Web Search",
+        "description": "Enter your SearchApi API key and the number of results to provide to the LLM.",
+        "data": {
+          "searchapi_api_key": "API Key",
+          "searchapi_num_results": "Number of Results",
+          "searchapi_country_code": "Country (optional)"
         }
       },
       "google_api_key": {
