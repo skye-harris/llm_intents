@@ -14,8 +14,11 @@ from homeassistant.helpers.llm import ToolResult
 from .base_tool import BaseTool
 from .cache import InMemoryCache
 from .const import (
+    CONF_WIKIPEDIA_LANGUAGE,
     CONF_WIKIPEDIA_NUM_RESULTS,
+    WIKIPEDIA_SUBDOMAINS,
 )
+from .utils import get_default_wikipedia_language
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -64,6 +67,11 @@ class SearchWikipediaTool(BaseTool):
         _LOGGER.info("Wikipedia search requested for: %s", query)
 
         num_results = int(config_data.get(CONF_WIKIPEDIA_NUM_RESULTS, 1))
+        language = config_data.get(
+            CONF_WIKIPEDIA_LANGUAGE
+        ) or get_default_wikipedia_language(hass)
+        subdomain = WIKIPEDIA_SUBDOMAINS.get(language, language)
+        base_url = f"https://{subdomain}.wikipedia.org"
 
         try:
             session = async_get_clientsession(hass)
@@ -78,12 +86,13 @@ class SearchWikipediaTool(BaseTool):
             }
 
             cache = InMemoryCache()
-            cached_response = cache.get(__name__, search_params)
+            cache_name = f"{__name__}.{language}"
+            cached_response = cache.get(cache_name, search_params)
             if cached_response:
                 return ToolResult(data=cached_response)
 
             async with session.get(
-                "https://en.wikipedia.org/w/api.php",
+                f"{base_url}/w/api.php",
                 params=search_params,
                 headers=WIKIPEDIA_HEADERS,
             ) as resp:
@@ -115,7 +124,7 @@ class SearchWikipediaTool(BaseTool):
                     snippet = re.sub(r"<[^>]+>", "", snippet)
 
                     # Try to get full summary
-                    summary_url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{urllib.parse.quote(title)}"
+                    summary_url = f"{base_url}/api/rest_v1/page/summary/{urllib.parse.quote(title)}"
                     try:
                         async with session.get(
                             summary_url, headers=WIKIPEDIA_HEADERS
@@ -131,7 +140,7 @@ class SearchWikipediaTool(BaseTool):
                     results.append({"title": title, "summary": extract})
 
                 if results:
-                    cache.set(__name__, search_params, {"results": results})
+                    cache.set(cache_name, search_params, {"results": results})
 
                 return ToolResult(data={"results": results})
 

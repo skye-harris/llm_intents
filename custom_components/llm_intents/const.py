@@ -5,6 +5,8 @@ This module defines configuration keys and domain names for various intent
 integrations.
 """
 
+from homeassistant.generated.languages import LANGUAGES
+
 DOMAIN = "llm_intents"
 ADDON_NAME = "Tools for Assist"
 
@@ -381,6 +383,16 @@ CONF_YOUTUBE_ENABLED = "youtube_enabled"
 
 CONF_WIKIPEDIA_ENABLED = "wikipedia_enabled"
 CONF_WIKIPEDIA_NUM_RESULTS = "wikipedia_num_results"
+CONF_WIKIPEDIA_LANGUAGE = "wikipedia_language"
+
+# Regional variants such as "pt-BR" share the Wikipedia of their base language.
+WIKIPEDIA_LANGUAGES = sorted({language.split("-")[0] for language in LANGUAGES})
+
+# Home Assistant languages whose Wikipedia is served from a different subdomain.
+WIKIPEDIA_SUBDOMAINS = {
+    "gsw": "als",
+    "nb": "no",
+}
 
 # Weather constants
 
