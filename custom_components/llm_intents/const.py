@@ -51,6 +51,7 @@ CONF_SEARCH_PROVIDER_TAVILY = "Tavily"
 CONF_SEARCH_PROVIDER_SEARXNG = "SearXNG"
 CONF_SEARCH_PROVIDER_KEENABLE = "Keenable"
 CONF_SEARCH_PROVIDER_SPECSTREAM = "SpecStream"
+CONF_SEARCH_PROVIDER_PARALLEL = "Parallel"
 
 CONF_SEARCH_PROVIDERS = {
     "Brave": CONF_SEARCH_PROVIDER_BRAVE,
@@ -59,6 +60,7 @@ CONF_SEARCH_PROVIDERS = {
     "SearXNG": CONF_SEARCH_PROVIDER_SEARXNG,
     "Keenable": CONF_SEARCH_PROVIDER_KEENABLE,
     "SpecStream": CONF_SEARCH_PROVIDER_SPECSTREAM,
+    "Parallel": CONF_SEARCH_PROVIDER_PARALLEL,
 }
 
 # SearXNG-specific constants
@@ -74,6 +76,13 @@ CONF_KEENABLE_NUM_RESULTS = "keenable_num_results"
 
 CONF_SPECSTREAM_NUM_RESULTS = "specstream_num_results"
 CONF_SPECSTREAM_MAX_HIGHLIGHTS = "specstream_max_highlights"
+
+# Parallel-specific constants
+
+CONF_PARALLEL_NUM_RESULTS = "parallel_num_results"
+# Parallel's excerpts can run to several thousand characters per page, so the
+# integration can cap what it forwards to the LLM.
+CONF_PARALLEL_MAX_CHARS_PER_RESULT = "parallel_max_chars_per_result"
 
 # Tavily-specific constants
 
@@ -461,6 +470,8 @@ SERVICE_DEFAULTS = {
     CONF_KEENABLE_NUM_RESULTS: 5,
     CONF_SPECSTREAM_NUM_RESULTS: 5,
     CONF_SPECSTREAM_MAX_HIGHLIGHTS: 2,
+    CONF_PARALLEL_NUM_RESULTS: 3,
+    CONF_PARALLEL_MAX_CHARS_PER_RESULT: 1500,
     CONF_TAVILY_NUM_RESULTS: 2,
     CONF_TAVILY_CHUNKS_PER_SOURCE: 1,
     CONF_TAVILY_SEARCH_DEPTH: "basic",
