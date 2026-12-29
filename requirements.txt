@@ -12,7 +12,7 @@ homeassistant>=2026.12.2
 # pytest-homeassistant 2026.12.2 patches habluetooth.util.recover_adapter,
 # which was renamed in habluetooth 10; comes in transitively via
 # homeassistant -> home-assistant-bluetooth -> habluetooth (>=4.0)
-habluetooth<10
+habluetooth<11
 aiohttp
 ruff
 voluptuous
